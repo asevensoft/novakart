@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 20
     env:
       DB_CONNECTION_STRING: Host=localhost;Database=ci_design;Username=ci;Password=ci
+      REDIS_CONNECTION_STRING: localhost:6379,abortConnect=false,connectTimeout=1000,asyncTimeout=1000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
