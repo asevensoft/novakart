@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NovaKart.Domain.Interfaces;
 using NovaKart.Infraestructure.Persistence.Repositories;
+using NovaKart.Application.Common.Caching;
+using NovaKart.Infraestructure.Caching;
 
 namespace NovaKart.Infraestructure
 {
@@ -17,6 +19,20 @@ namespace NovaKart.Infraestructure
                 options.UseNpgsql(connectionString));
 
             services.AddScoped<IProductRepository, ProductsRepository>();
+
+            var redisConnectionString = configuration["REDIS_CONNECTION_STRING"];
+            if (string.IsNullOrWhiteSpace(redisConnectionString))
+            {
+                throw new InvalidOperationException("REDIS_CONNECTION_STRING is required. Set it in apps/api/.env for local development.");
+            }
+
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = redisConnectionString;
+                options.InstanceName = configuration["REDIS_INSTANCE_NAME"]
+                    ?? "novakart:development:";
+            });
+            services.AddScoped<ICacheService, RedisCacheService>();
 
             return services;
         }
