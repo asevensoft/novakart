@@ -122,13 +122,15 @@ az containerapp registry set   --name ca-novakart-api   --resource-group rg-nova
 1. Container App -> Secrets -> Add: name `db-connection-string`, value your private Neon Npgsql connection string.
 2. Containers -> Edit and deploy -> Environment variables: set the following, preserving the image-pull identity:
 
-| Variable                             | Value                                      |
-| ------------------------------------ | ------------------------------------------ |
-| `ASPNETCORE_ENVIRONMENT`             | `Develop`                                  |
-| `DOTNET_ENVIRONMENT`                 | `Develop`                                  |
-| `ASPNETCORE_HTTP_PORTS`              | `8080`                                     |
-| `DB_CONNECTION_STRING`               | Secret reference to `db-connection-string` |
-| `Database__ApplyMigrationsOnStartup` | `true`                                     |
+| Variable                             | Value                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `ASPNETCORE_ENVIRONMENT`             | `Develop`                                                                                         |
+| `DOTNET_ENVIRONMENT`                 | `Develop`                                                                                         |
+| `ASPNETCORE_HTTP_PORTS`              | `8080`                                                                                            |
+| `DB_CONNECTION_STRING`               | Secret reference to `db-connection-string`                                                        |
+| `REDIS_CONNECTION_STRING`            | Secret reference to your Redis connection string (include provider TLS/auth and bounded timeouts) |
+| `REDIS_INSTANCE_NAME`                | `novakart:develop:`                                                                               |
+| `Database__ApplyMigrationsOnStartup` | `true`                                                                                            |
 
 3. Keep port 8080 for the real API. Do not configure a container startup command: the image has an entrypoint.
 4. Before enabling the first API deployment, open Containers -> Edit and deploy -> Health probes and configure the following probes on the main container:
@@ -254,3 +256,5 @@ Keep `API_URL` server-side. For this monorepo, select Next.js, root `apps/web`, 
 ## Current limits
 
 Product listings currently use fixtures, `API_MODE` does not implement a switch, and Auth.js has no configured login providers. Deployment does not add live catalog integration or login. Browser CORS, additional environments, custom domains, and zero-downtime schema changes require separate work.
+
+Redis caches successful product-list responses for 30 seconds and falls back to PostgreSQL during outages. Configure the Redis runtime secret and prefix before deploying the caching implementation. Local development reads these variables from `apps/api/.env`; never copy that file into an image. Redis outages do not affect readiness.
