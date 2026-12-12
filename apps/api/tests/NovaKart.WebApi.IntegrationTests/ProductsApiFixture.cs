@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NovaKart.Infraestructure;
 using NovaKart.Domain.Entities;
+using NovaKart.Application.Common.Caching;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -83,10 +85,13 @@ public sealed class ProductsApiFixture : IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting("REDIS_CONNECTION_STRING", "localhost:6379,abortConnect=false");
             builder.UseSetting("Database:ApplyMigrationsOnStartup", _applyMigrations.ToString());
 
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<ICacheService>();
+                services.AddSingleton<ICacheService, NoOpCache>();
                 var descriptors = services
                     .Where(d => d.ServiceType == typeof(DbContextOptions<ApplicationDbContext>)
                              || d.ServiceType == typeof(DbContextOptions)
@@ -111,4 +116,23 @@ public sealed class ProductsApiFixture : IAsyncLifetime
 public sealed class ProductsApiCollection : ICollectionFixture<ProductsApiFixture>
 {
     public const string Name = "ProductsApi";
+}
+
+internal sealed class NoOpCache : ICacheService
+{
+    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken) where T : class
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<T?>(null);
+    }
+    public Task SetAsync<T>(string key, T value, TimeSpan lifetime, CancellationToken cancellationToken) where T : class
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+    public Task RemoveAsync(string key, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
 }
