@@ -12,7 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 if (builder.Environment.IsDevelopment())
 {
-    Env.TraversePath().Load();
+    Env.NoClobber().TraversePath().Load();
+    // Refresh the provider after dotenv populates the process environment.
+    builder.Configuration.AddEnvironmentVariables();
 }
 
 // Add services to the container.
