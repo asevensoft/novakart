@@ -2,6 +2,6 @@ namespace NovaKart.Domain.Enums;
 
 public enum UserRole
 {
-    Customer,
-    Admin
+    User = 0,
+    Admin = 1
 }
