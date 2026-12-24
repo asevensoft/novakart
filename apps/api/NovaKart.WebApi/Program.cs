@@ -1,4 +1,5 @@
 using DotNetEnv;
+using NovaKart.WebApi.Endpoints.v1.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using NovaKart.WebApi.Health;
@@ -68,6 +69,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
     Predicate = _ => false
 });
 app.MapProductsEndpoints();
+app.MapAuthenticationEndpoints();
 
 app.Run();
 

@@ -29,7 +29,10 @@ namespace NovaKart.Infraestructure.Configurations
                 .HasMaxLength(20);
 
             builder.HasIndex(u => u.Username).IsUnique();
-            builder.HasIndex(u => u.Email).IsUnique();
+            builder.Property<string>("NormalizedEmail")
+                .HasMaxLength(256)
+                .HasComputedColumnSql("lower(btrim(\"Email\"))", stored: true);
+            builder.HasIndex("NormalizedEmail").IsUnique();
         }
     }
 }

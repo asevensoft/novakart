@@ -1,4 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using NovaKart.Application.Common.Authentication;
+using NovaKart.Domain.Entities;
+using NovaKart.Infraestructure.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NovaKart.Domain.Interfaces;
@@ -19,6 +23,10 @@ namespace NovaKart.Infraestructure
                 options.UseNpgsql(connectionString));
 
             services.AddScoped<IProductRepository, ProductsRepository>();
+            services.AddScoped<IUserRepository, UsersRepository>();
+            services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddScoped<IPasswordService, PasswordService>();
+            services.AddSingleton(TimeProvider.System);
 
             var redisConnectionString = configuration["REDIS_CONNECTION_STRING"];
             if (string.IsNullOrWhiteSpace(redisConnectionString))
