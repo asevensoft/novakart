@@ -12,7 +12,7 @@
   "lint-staged": {
     "apps/web/**/*.{ts,tsx}": [
       "prettier --write",
-      "eslint --max-warnings=0"
+      "pnpm --filter web exec eslint --max-warnings=0"
     ],
     "**/*.{json,md,yml,yaml}": [
       "prettier --write"
