@@ -6,5 +6,5 @@ export async function FeaturedProductsContainer() {
   const result = await getProducts();
   if (!result.success) return <ErrorState error={result.error} />;
 
-  return <ProductGrid products={result.data.items} />;
+  return <ProductGrid products={result.data.products} />;
 }

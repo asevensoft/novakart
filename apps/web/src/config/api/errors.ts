@@ -1,13 +1,13 @@
-import type { ApiError } from "@/lib/types/result";
+import type { ApiError, ProblemDetails } from "@/lib/types/result";
 
 export async function toApiError(response: Response): Promise<ApiError> {
-  const body = await response.json().catch(() => null);
+  const body: ProblemDetails | null = await response.json().catch(() => null);
 
   return {
     status: response.status,
     code: body?.code ?? "UNKNOWN_ERROR",
-    message: body?.message ?? response.statusText,
-    details: body?.details,
+    message: body?.title ?? response.statusText,
+    details: body?.errors,
   };
 }
 

@@ -1,8 +1,19 @@
+export type ProblemDetails = {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+  errors?: Record<string, string[]>;
+  traceId?: string;
+  code?: string;
+};
+
 export type ApiError = {
   status: number;
   code: string;
   message: string;
-  details?: Record<string, unknown>;
+  details?: Record<string, string[]>;
 };
 
 export type Result<T> =
