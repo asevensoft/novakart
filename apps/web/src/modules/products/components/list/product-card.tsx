@@ -35,7 +35,7 @@ export function ProductCard({ product }: Props) {
         ratio={1}
         className={cn("overflow-hidden", tileClassFor(product.id))}
       >
-        {/* TODO(F1.x): render a real <Image> once the API exposes product images. */}
+        {/* TODO(F1.x): render product.productImage with <Image> (the API exposes it now). */}
         <Package
           aria-hidden
           strokeWidth={1.5}

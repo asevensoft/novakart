@@ -45,7 +45,7 @@ Violating any of these should fail review.
 1. **Server Components by default.** Add `"use client"` only when you need state, effects, browser APIs, or event handlers. Push the client boundary as deep down the tree as possible.
 2. **Server Actions are public HTTP endpoints.** Every Server Action re-validates its input with Zod and re-checks authorization on the server. Client-side validation is a UX affordance, never a security control.
 3. **Never trust a price, a quantity, a discount, or a stock level sent from the client.** The server resolves all of them from the source of truth. Always.
-4. **Money is an integer in minor units.** Never a float. Never a formatted string in business logic.
+4. **Money is display-only on the web.** The API sends prices as decimals in one store currency; the web formats them and never computes totals or does arithmetic on them.
 5. **List state lives in the URL** — filters, pagination, sorting, search. Not in `useState`. A filtered list must be shareable, bookmarkable, and survive a refresh.
 6. **One mechanism per problem.** Before building a pagination control, a filter provider, a loading indicator, or a modal system, search the repo for an existing one and use it. Two solutions to one problem is a defect.
 7. **No global client state library.** The state tiers in [§13](#13-state-management-decision-tree) cover every case in this app. If you think you need Redux/Zustand/Jotai, you have skipped a tier.
@@ -57,24 +57,24 @@ Violating any of these should fail review.
 
 ## 2. Tech stack and why
 
-| Layer | Choice | Why this, and what problem it solves |
-|---|---|---|
-| Framework | **Next.js (App Router)** | Server Components, Server Actions, per-route rendering strategy, file-system routing, streaming. The per-route rendering control is non-negotiable for commerce: the catalog must be statically cacheable while the cart must never be. |
-| UI runtime | **React 19** | Server Components, `useOptimistic`, `useActionState`, `useFormStatus` — all used directly for cart and form UX. |
-| Language | **TypeScript**, `strict: true` | Non-negotiable. `any` requires a written justification in the same line comment. |
-| Package manager | **pnpm** + workspaces | Hard-linked store, strict dependency resolution (no phantom dependencies), first-class monorepo support. |
-| Build orchestration | **Turborepo** | Task graph + remote cache. `turbo prune` produces a minimal Docker context per app. |
-| Styling | **Tailwind CSS** | Utility-first, colocated with markup, no CSS file sprawl, trivially tree-shakeable. Design tokens live as CSS variables in the shared package. |
-| Components | **shadcn/ui** primitives, vendored into a shared package | You own the code (no black-box library upgrades breaking your UI), built on Radix accessibility primitives. |
-| Icons | **lucide-react** | Consistent set, tree-shakeable, pairs with shadcn/ui. |
-| Forms | **react-hook-form** | Uncontrolled by default → no re-render per keystroke. Critical for large admin forms and multi-line checkout. |
-| Validation | **Zod** | One schema is both the runtime validator and the TypeScript type (`z.infer`). Used on both sides of every boundary. |
-| Form ↔ validation bridge | **@hookform/resolvers** | `zodResolver` maps Zod issues onto form fields. |
-| i18n | **next-intl** | App Router-native: locale-prefixed routing, server + client translations, ICU messages, locale-aware formatters for currency and dates. |
-| Auth | **Auth.js / NextAuth** | Session management, JWT strategy, credential + OAuth providers. Pin one major version at project start and never mix v4/v5 APIs in the same repo. |
-| Theming | **next-themes** | Class-based dark mode with system preference detection and no flash on load. |
-| Errors & monitoring | **Sentry** | Per-runtime init (node / edge / browser), release tracking, session replay. |
-| Dates | **date-fns** (or `Temporal` when available) | Tree-shakeable, immutable. Re-exported through the shared package — see [§15](#15-the-design-system-package). |
+| Layer                    | Choice                                                   | Why this, and what problem it solves                                                                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework                | **Next.js (App Router)**                                 | Server Components, Server Actions, per-route rendering strategy, file-system routing, streaming. The per-route rendering control is non-negotiable for commerce: the catalog must be statically cacheable while the cart must never be. |
+| UI runtime               | **React 19**                                             | Server Components, `useOptimistic`, `useActionState`, `useFormStatus` — all used directly for cart and form UX.                                                                                                                         |
+| Language                 | **TypeScript**, `strict: true`                           | Non-negotiable. `any` requires a written justification in the same line comment.                                                                                                                                                        |
+| Package manager          | **pnpm** + workspaces                                    | Hard-linked store, strict dependency resolution (no phantom dependencies), first-class monorepo support.                                                                                                                                |
+| Build orchestration      | **Turborepo**                                            | Task graph + remote cache. `turbo prune` produces a minimal Docker context per app.                                                                                                                                                     |
+| Styling                  | **Tailwind CSS**                                         | Utility-first, colocated with markup, no CSS file sprawl, trivially tree-shakeable. Design tokens live as CSS variables in the shared package.                                                                                          |
+| Components               | **shadcn/ui** primitives, vendored into a shared package | You own the code (no black-box library upgrades breaking your UI), built on Radix accessibility primitives.                                                                                                                             |
+| Icons                    | **lucide-react**                                         | Consistent set, tree-shakeable, pairs with shadcn/ui.                                                                                                                                                                                   |
+| Forms                    | **react-hook-form**                                      | Uncontrolled by default → no re-render per keystroke. Critical for large admin forms and multi-line checkout.                                                                                                                           |
+| Validation               | **Zod**                                                  | One schema is both the runtime validator and the TypeScript type (`z.infer`). Used on both sides of every boundary.                                                                                                                     |
+| Form ↔ validation bridge | **@hookform/resolvers**                                  | `zodResolver` maps Zod issues onto form fields.                                                                                                                                                                                         |
+| i18n                     | **next-intl**                                            | App Router-native: locale-prefixed routing, server + client translations, ICU messages, locale-aware formatters for currency and dates.                                                                                                 |
+| Auth                     | **Auth.js / NextAuth**                                   | Session management, JWT strategy, credential + OAuth providers. Pin one major version at project start and never mix v4/v5 APIs in the same repo.                                                                                       |
+| Theming                  | **next-themes**                                          | Class-based dark mode with system preference detection and no flash on load.                                                                                                                                                            |
+| Errors & monitoring      | **Sentry**                                               | Per-runtime init (node / edge / browser), release tracking, session replay.                                                                                                                                                             |
+| Dates                    | **date-fns** (or `Temporal` when available)              | Tree-shakeable, immutable. Re-exported through the shared package — see [§15](#15-the-design-system-package).                                                                                                                           |
 
 **Deliberately absent, and why:**
 
@@ -108,12 +108,12 @@ Internal packages are referenced with the workspace protocol and namespaced:
 // apps/web/package.json
 {
   "dependencies": {
-    "@repo/components": "workspace:*"
+    "@repo/components": "workspace:*",
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*"
-  }
+    "@repo/typescript-config": "workspace:*",
+  },
 }
 ```
 
@@ -122,6 +122,7 @@ Internal packages are referenced with the workspace protocol and namespaced:
 **Start with one app** containing route groups `(storefront)`, `(account)`, and `(admin)`. Next.js code-splits per route, so the admin bundle is never shipped to a storefront visitor.
 
 **Split the admin into its own app only when** one of these becomes true, and say which one in the PR description:
+
 - Storefront and admin need independent deploy cadences or separate infrastructure.
 - CI build time for the single app exceeds your tolerance and `turbo` caching no longer helps.
 - The admin needs a different auth surface (separate identity provider, separate session cookie domain).
@@ -137,7 +138,7 @@ The app **transpiles** the shared UI package rather than consuming a prebuilt bu
 const nextConfig: NextConfig = {
   transpilePackages: ["@repo/components"],
   output: "standalone",
-}
+};
 ```
 
 This keeps the design system as plain TypeScript source — no build step in `packages/components`, no stale dist, and Server/Client Component directives survive intact into the app's compilation.
@@ -150,12 +151,12 @@ This is the single highest-leverage decision in the codebase. Get it wrong and y
 
 ### Server Component vs Client Component
 
-| | Server Component (default) | Client Component (`"use client"`) |
-|---|---|---|
-| Runs | On the server, per request or at build | On the server once (SSR) **and** in the browser |
-| Can | `await` data, read cookies/session, use secrets, import server-only code | `useState`, `useEffect`, event handlers, browser APIs |
-| Cannot | Use hooks or event handlers | Read secrets, `await` at the top level, import server-only modules |
-| Ships JS to browser | **No** | Yes |
+|                     | Server Component (default)                                               | Client Component (`"use client"`)                                  |
+| ------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Runs                | On the server, per request or at build                                   | On the server once (SSR) **and** in the browser                    |
+| Can                 | `await` data, read cookies/session, use secrets, import server-only code | `useState`, `useEffect`, event handlers, browser APIs              |
+| Cannot              | Use hooks or event handlers                                              | Read secrets, `await` at the top level, import server-only modules |
+| Ships JS to browser | **No**                                                                   | Yes                                                                |
 
 **Rules:**
 
@@ -168,12 +169,16 @@ This is the single highest-leverage decision in the codebase. Get it wrong and y
 // app/[locale]/(admin)/layout.tsx  — Server Component
 export default function AdminLayout({ children }: PropsWithChildren) {
   return (
-    <SessionExpiryWatcher>        {/* Client: polls for token expiry */}
-      <ServerSessionGuard>        {/* Server: validates against the API, redirects */}
+    <SessionExpiryWatcher>
+      {" "}
+      {/* Client: polls for token expiry */}
+      <ServerSessionGuard>
+        {" "}
+        {/* Server: validates against the API, redirects */}
         {children}
       </ServerSessionGuard>
     </SessionExpiryWatcher>
-  )
+  );
 }
 ```
 
@@ -183,16 +188,16 @@ A Client Component can **render** a Server Component passed as `children` or as 
 
 Declare the strategy explicitly on every route. Do not rely on the default.
 
-| Route | Strategy | How | Why |
-|---|---|---|---|
-| `/` home | ISR | `export const revalidate = 300` | Merchandising changes hourly at most; must be fast and cacheable. |
-| `/c/[slug]` category | ISR + `generateStaticParams` | prerender top categories, rest on demand | SEO-critical, high traffic, low mutation rate. |
-| `/p/[slug]` product | ISR + on-demand revalidation | `revalidateTag(CacheTags.products.byId(id))` from the admin mutation and from stock/price webhooks | Must be indexable and instant, but price/stock changes must land within seconds. |
-| `/search` | Dynamic | reads `searchParams` | Unbounded query space; not cacheable. |
-| `/cart` | Dynamic, never cached | `export const dynamic = "force-dynamic"` | Per-visitor state. Caching this leaks another customer's cart. |
-| `/checkout/**` | Dynamic, never cached, `noindex` | same, plus robots metadata | Per-visitor, contains PII. |
-| `/account/**` | Dynamic, auth-gated, `noindex` | | Per-customer data. |
-| `/admin/**` | Dynamic, auth-gated, `noindex` | | Internal, always fresh. |
+| Route                | Strategy                         | How                                                                                                | Why                                                                              |
+| -------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/` home             | ISR                              | `export const revalidate = 300`                                                                    | Merchandising changes hourly at most; must be fast and cacheable.                |
+| `/c/[slug]` category | ISR + `generateStaticParams`     | prerender top categories, rest on demand                                                           | SEO-critical, high traffic, low mutation rate.                                   |
+| `/p/[slug]` product  | ISR + on-demand revalidation     | `revalidateTag(CacheTags.products.byId(id))` from the admin mutation and from stock/price webhooks | Must be indexable and instant, but price/stock changes must land within seconds. |
+| `/search`            | Dynamic                          | reads `searchParams`                                                                               | Unbounded query space; not cacheable.                                            |
+| `/cart`              | Dynamic, never cached            | `export const dynamic = "force-dynamic"`                                                           | Per-visitor state. Caching this leaks another customer's cart.                   |
+| `/checkout/**`       | Dynamic, never cached, `noindex` | same, plus robots metadata                                                                         | Per-visitor, contains PII.                                                       |
+| `/account/**`        | Dynamic, auth-gated, `noindex`   |                                                                                                    | Per-customer data.                                                               |
+| `/admin/**`          | Dynamic, auth-gated, `noindex`   |                                                                                                    | Internal, always fresh.                                                          |
 
 > **Cache-poisoning rule:** any route whose output depends on the session, a cookie, or a cart must be `force-dynamic`. If you are unsure whether a route is personalized, it is — make it dynamic.
 
@@ -234,7 +239,7 @@ apps/web/src/
 │   ├── actions/                 # cross-domain Server Actions (rare)
 │   ├── constants/
 │   ├── schemas/                 # reusable Zod fragments (money, address, pagination…)
-│   ├── types/                   # shared types (Result, Paginated<T>, Money…)
+│   ├── types/                   # shared types (Result, ApiError, ProblemDetails…)
 │   └── utils/                   # pure functions only, no I/O
 ├── providers/                   # app-wide React context providers
 ├── routes/
@@ -308,13 +313,13 @@ Backend API
 
 ### Layer responsibilities
 
-| Layer | Must do | Must never do |
-|---|---|---|
-| `page.tsx` | Await `params`/`searchParams`, enforce permission, render one container, export `generateMetadata` | Contain JSX beyond the container, fetch data, hold logic |
-| `container` | Fetch initial data, handle `Result.error`, compose layout and Suspense boundaries | Use hooks, hold form state |
-| `provider` | Own `useForm()`, orchestrate submit, call actions, toast, redirect | Fetch lists directly, render heavy markup |
-| `components` | Render, read context/props, local UI state | Call Server Actions directly for domain mutations (the provider owns that), build URLs by hand |
-| `actions` | Validate, authorize, call `fetcher`, `revalidateTag` | Return non-serializable values, throw raw errors at the client |
+| Layer        | Must do                                                                                            | Must never do                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `page.tsx`   | Await `params`/`searchParams`, enforce permission, render one container, export `generateMetadata` | Contain JSX beyond the container, fetch data, hold logic                                       |
+| `container`  | Fetch initial data, handle `Result.error`, compose layout and Suspense boundaries                  | Use hooks, hold form state                                                                     |
+| `provider`   | Own `useForm()`, orchestrate submit, call actions, toast, redirect                                 | Fetch lists directly, render heavy markup                                                      |
+| `components` | Render, read context/props, local UI state                                                         | Call Server Actions directly for domain mutations (the provider owns that), build URLs by hand |
+| `actions`    | Validate, authorize, call `fetcher`, `revalidateTag`                                               | Return non-serializable values, throw raw errors at the client                                 |
 
 ---
 
@@ -365,17 +370,19 @@ Add `loading.tsx` next to any page whose container fetches data — it becomes t
 
 ```tsx
 // app/[locale]/(admin)/admin/products/page.tsx
-import { requirePermission } from "@/lib/auth/require-permission"
-import { ProductListContainer } from "@/modules/products/containers/product-list-container"
-import { buildMetadata } from "@/i18n/build-metadata"
+import { requirePermission } from "@/lib/auth/require-permission";
+import { ProductListContainer } from "@/modules/products/containers/product-list-container";
+import { buildMetadata } from "@/i18n/build-metadata";
 
-export const generateMetadata = buildMetadata({ title: "products.list.title" })
+export const generateMetadata = buildMetadata({ title: "products.list.title" });
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export default async function ProductListPage({ searchParams }: Props) {
-  await requirePermission("read", "Product")
-  return <ProductListContainer searchParams={await searchParams} />
+  await requirePermission("read", "Product");
+  return <ProductListContainer searchParams={await searchParams} />;
 }
 ```
 
@@ -385,13 +392,13 @@ export default async function ProductListPage({ searchParams }: Props) {
 
 Provide all four levels, and actually wire them up:
 
-| File | Catches |
-|---|---|
-| `app/global-error.tsx` | Failures above the locale (including in the root layout). Reports to Sentry. |
-| `app/global-not-found.tsx` | URLs that do not match `[locale]/…` at all. |
-| `(group)/error.tsx` | Render errors inside a section. Reports to Sentry, offers `reset()`. |
-| `(group)/not-found.tsx` | `notFound()` — a resource that does not exist. |
-| `(group)/forbidden.tsx` | `forbidden()` — authenticated but not allowed. |
+| File                       | Catches                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `app/global-error.tsx`     | Failures above the locale (including in the root layout). Reports to Sentry. |
+| `app/global-not-found.tsx` | URLs that do not match `[locale]/…` at all.                                  |
+| `(group)/error.tsx`        | Render errors inside a section. Reports to Sentry, offers `reset()`.         |
+| `(group)/not-found.tsx`    | `notFound()` — a resource that does not exist.                               |
+| `(group)/forbidden.tsx`    | `forbidden()` — authenticated but not allowed.                               |
 
 > If you add `forbidden.tsx`, you must call `forbidden()` from your authorization guard. A 403 boundary that is never triggered is dead code that misleads the next reader — either wire it or delete it. Same for `unauthorized.tsx`.
 
@@ -405,19 +412,19 @@ Even a single-locale launch goes through this layer: it is where currency, date,
 
 ```ts
 // src/i18n/routing.ts
-import { defineRouting } from "next-intl/routing"
+import { defineRouting } from "next-intl/routing";
 
 export const routing = defineRouting({
   locales: ["en", "es"],
   defaultLocale: "en",
-  localePrefix: "always",   // every URL carries its locale — no ambiguous canonical URLs
+  localePrefix: "always", // every URL carries its locale — no ambiguous canonical URLs
   localeCookie: {
     name: "LOCALE",
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
   },
-})
+});
 ```
 
 **`defaultLocale` is defined once, here.** Any other layer that needs a fallback locale imports `routing.defaultLocale`. Never hardcode a locale string anywhere else — divergent fallbacks between the interceptor and the router produce redirects into the wrong language that are painful to reproduce.
@@ -426,10 +433,11 @@ export const routing = defineRouting({
 
 ```ts
 // src/i18n/navigation.ts
-import { createNavigation } from "next-intl/navigation"
-import { routing } from "./routing"
+import { createNavigation } from "next-intl/navigation";
+import { routing } from "./routing";
 
-export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing)
+export const { Link, redirect, usePathname, useRouter, getPathname } =
+  createNavigation(routing);
 ```
 
 **Import `Link`, `useRouter`, `redirect`, and `usePathname` from `@/i18n/navigation`, never from `next/link` or `next/navigation`.** These wrappers prepend the active locale automatically. Add a lint rule to enforce it.
@@ -439,7 +447,7 @@ export const { Link, redirect, usePathname, useRouter, getPathname } = createNav
 ```ts
 // app/[locale]/layout.tsx
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }))
+  return routing.locales.map((locale) => ({ locale }));
 }
 ```
 
@@ -458,8 +466,8 @@ It must be **exported from the route file itself**. Importing a helper and calli
 Never hand-roll. Use the locale-aware formatters:
 
 ```tsx
-const format = useFormatter()
-format.number(amountMinor / 100, { style: "currency", currency })   // client
+const format = useFormatter();
+format.number(price, { style: "currency", currency: STORE_CURRENCY }); // client
 ```
 
 See [§16.1](#161-money) for the money type itself.
@@ -472,63 +480,71 @@ The framework allows exactly **one** root interceptor file (`proxy.ts` in curren
 
 ```ts
 // src/config/middleware/pipeline.ts
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server";
 
-export type InterceptorFn = (req: NextRequest) => Promise<NextResponse | void> | NextResponse | void
-type Entry = { name: string; fn: InterceptorFn; matcher?: RegExp }
+export type InterceptorFn = (
+  req: NextRequest,
+) => Promise<NextResponse | void> | NextResponse | void;
+type Entry = { name: string; fn: InterceptorFn; matcher?: RegExp };
 
 export class InterceptorPipeline {
-  private readonly entries: Entry[] = []
+  private readonly entries: Entry[] = [];
 
   use(name: string, fn: InterceptorFn, matcher?: string): this {
-    this.entries.push({ name, fn, matcher: matcher ? new RegExp(matcher) : undefined })
-    return this
+    this.entries.push({
+      name,
+      fn,
+      matcher: matcher ? new RegExp(matcher) : undefined,
+    });
+    return this;
   }
 
   async execute(req: NextRequest): Promise<NextResponse> {
-    const { pathname } = req.nextUrl
-    let response = NextResponse.next()
+    const { pathname } = req.nextUrl;
+    let response = NextResponse.next();
 
     for (const entry of this.entries) {
-      if (entry.matcher && !entry.matcher.test(pathname)) continue
+      if (entry.matcher && !entry.matcher.test(pathname)) continue;
 
       try {
-        const result = await entry.fn(req)
-        if (!result) continue
-        if (result.status >= 300) return result          // short-circuit: redirect/deny wins
+        const result = await entry.fn(req);
+        if (!result) continue;
+        if (result.status >= 300) return result; // short-circuit: redirect/deny wins
         // carry forward headers and cookies set by this interceptor
-        result.headers.forEach((value, key) => response.headers.set(key, value))
-        result.cookies.getAll().forEach((c) => response.cookies.set(c))
-        response = result
+        result.headers.forEach((value, key) =>
+          response.headers.set(key, value),
+        );
+        result.cookies.getAll().forEach((c) => response.cookies.set(c));
+        response = result;
       } catch (error) {
         // Fail CLOSED for anything that gates access.
-        if (entry.name === "auth") throw error
-        console.error(`[interceptor:${entry.name}]`, error)
+        if (entry.name === "auth") throw error;
+        console.error(`[interceptor:${entry.name}]`, error);
       }
     }
 
-    return response
+    return response;
   }
 }
 ```
 
 ```ts
 // src/proxy.ts
-import { InterceptorPipeline } from "./config/middleware/pipeline"
-import { authInterceptor } from "./config/middleware/auth"
-import { intlInterceptor } from "./config/middleware/intl"
+import { InterceptorPipeline } from "./config/middleware/pipeline";
+import { authInterceptor } from "./config/middleware/auth";
+import { intlInterceptor } from "./config/middleware/intl";
 
-const PUBLIC_PATHS = "api|_next|_vercel|.*\\..*"
+const PUBLIC_PATHS = "api|_next|_vercel|.*\\..*";
 
 const pipeline = new InterceptorPipeline()
   .use("auth", authInterceptor(), `/((?!${PUBLIC_PATHS})(?!.*/auth/).)*`)
-  .use("intl", intlInterceptor(), `/((?!${PUBLIC_PATHS}).*)`)
+  .use("intl", intlInterceptor(), `/((?!${PUBLIC_PATHS}).*)`);
 
 export default async function proxy(request: NextRequest) {
-  return pipeline.execute(request)
+  return pipeline.execute(request);
 }
 
-export const config = { matcher: `/((?!${PUBLIC_PATHS}).*)` }
+export const config = { matcher: `/((?!${PUBLIC_PATHS}).*)` };
 ```
 
 Design notes, all of which are requirements:
@@ -545,11 +561,11 @@ Design notes, all of which are requirements:
 
 ### 10.1 Two audiences
 
-| | Storefront customer | Staff / admin |
-|---|---|---|
-| Identity | Email+password, OAuth, or guest | Email+password, ideally SSO |
-| Can browse anonymously | **Yes** — never force login to view products or build a cart | No |
-| Authorization model | Owns-this-resource checks | Claim/permission based |
+|                        | Storefront customer                                          | Staff / admin               |
+| ---------------------- | ------------------------------------------------------------ | --------------------------- |
+| Identity               | Email+password, OAuth, or guest                              | Email+password, ideally SSO |
+| Can browse anonymously | **Yes** — never force login to view products or build a cart | No                          |
+| Authorization model    | Owns-this-resource checks                                    | Claim/permission based      |
 
 Model both with the same session infrastructure but different guards. **The storefront must work fully logged-out** up to the point of payment. Anything that forces a login to browse or add to cart is a conversion bug.
 
@@ -561,11 +577,11 @@ The session carries what the UI needs to render without an extra round trip, and
 // src/config/auth/types.d.ts
 declare module "next-auth" {
   interface Session {
-    accessToken: { token: string; expiresAt: string }   // ISO 8601, always UTC
-    refreshToken: { token: string; expiresAt: string }
-    user: { id: string; email: string; name: string }
-    permissions: Array<{ action: ClaimAction; resources: ClaimResource[] }>
-    error?: "RefreshFailed"
+    accessToken: { token: string; expiresAt: string }; // ISO 8601, always UTC
+    refreshToken: { token: string; expiresAt: string };
+    user: { id: string; email: string; name: string };
+    permissions: Array<{ action: ClaimAction; resources: ClaimResource[] }>;
+    error?: "RefreshFailed";
   }
 }
 ```
@@ -574,7 +590,7 @@ Rules:
 
 - **Normalize all timestamps to UTC ISO strings at the boundary**, once, where the API response is parsed. Do not sprinkle timezone patches across callbacks.
 - **Keep the token small.** It travels in a cookie on every request. Permissions yes; a full user profile no.
-- **If you declare an error field on the session, you must set it.** A declared-but-never-assigned error field produces a branch that looks like it handles expiry and doesn't. Either write it in the refresh failure path *and* handle it in the guard, or remove it from the type.
+- **If you declare an error field on the session, you must set it.** A declared-but-never-assigned error field produces a branch that looks like it handles expiry and doesn't. Either write it in the refresh failure path _and_ handle it in the guard, or remove it from the type.
 
 ### 10.3 Token refresh
 
@@ -601,7 +617,7 @@ async jwt({ token, user }) {
 Define the skew in **one** constant, derived from your real token TTL:
 
 ```ts
-export const REFRESH_SKEW_MS = 2 * 60 * 1000   // refresh 2 min before expiry
+export const REFRESH_SKEW_MS = 2 * 60 * 1000; // refresh 2 min before expiry
 ```
 
 Do not introduce a second, much larger "safety" offset used to decide when the client should consider itself logged out — if that offset exceeds the token lifetime, users get logged out while holding a perfectly valid token. One token lifetime, one skew, one source of truth.
@@ -612,12 +628,16 @@ Do not introduce a second, much larger "safety" offset used to decide when the c
 // app/[locale]/(admin)/layout.tsx  — Server Component
 export default function AdminLayout({ children }: PropsWithChildren) {
   return (
-    <SessionExpiryWatcher>       {/* client: catches expiry while the user sits idle */}
-      <ServerSessionGuard>       {/* server: validates against the API on every navigation */}
+    <SessionExpiryWatcher>
+      {" "}
+      {/* client: catches expiry while the user sits idle */}
+      <ServerSessionGuard>
+        {" "}
+        {/* server: validates against the API on every navigation */}
         <AdminShell>{children}</AdminShell>
       </ServerSessionGuard>
     </SessionExpiryWatcher>
-  )
+  );
 }
 ```
 
@@ -635,28 +655,37 @@ export function can(
   action: ClaimAction,
   resource: ClaimResource,
 ): boolean {
-  return permissions.some((p) => p.action === action && p.resources.includes(resource))
+  return permissions.some(
+    (p) => p.action === action && p.resources.includes(resource),
+  );
 }
 ```
 
 ```ts
 // client
 export function usePermissions() {
-  const { data } = useSession()
-  const permissions = useMemo(() => data?.permissions ?? [], [data?.permissions])
+  const { data } = useSession();
+  const permissions = useMemo(
+    () => data?.permissions ?? [],
+    [data?.permissions],
+  );
   return {
     can: (a: ClaimAction, r: ClaimResource) => can(permissions, a, r),
-    canAccess: (r: ClaimResource) => permissions.some((p) => p.resources.includes(r)),
-  }
+    canAccess: (r: ClaimResource) =>
+      permissions.some((p) => p.resources.includes(r)),
+  };
 }
 ```
 
 ```ts
 // server — call at the top of every protected page AND every admin Server Action
-export async function requirePermission(action: ClaimAction, resource: ClaimResource) {
-  const session = await getSession()
-  if (!session) redirect(clientRoutes.auth.login)
-  if (!can(session.permissions, action, resource)) forbidden()
+export async function requirePermission(
+  action: ClaimAction,
+  resource: ClaimResource,
+) {
+  const session = await getSession();
+  if (!session) redirect(clientRoutes.auth.login);
+  if (!can(session.permissions, action, resource)) forbidden();
 }
 ```
 
@@ -666,13 +695,15 @@ UI consumers of the same predicate: sidebar/menu filtering, row-action visibilit
 
 ### 10.6 Customer resource ownership
 
-Claim checks do not cover "is this *my* order". For customer-facing resources, always scope by the session's customer id **on the server**:
+Claim checks do not cover "is this _my_ order". For customer-facing resources, always scope by the session's customer id **on the server**:
 
 ```ts
 export async function getOrder(orderId: string) {
-  const session = await requireCustomerSession()
+  const session = await requireCustomerSession();
   // customerId comes from the session, never from the client
-  return fetcher<Order>(apiRoutes.orders.byId(orderId), { customerId: session.user.id })
+  return fetcher<Order>(apiRoutes.orders.byId(orderId), {
+    customerId: session.user.id,
+  });
 }
 ```
 
@@ -687,18 +718,26 @@ Never accept a `customerId` parameter from the client for a read or write of cus
 ```ts
 // src/lib/types/result.ts
 export type ApiError = {
-  status: number
-  code: string          // stable machine code from the backend, used as a translation key
-  message: string       // developer-facing fallback
-  details?: Record<string, unknown>
-}
+  status: number;
+  code: string; // stable machine code from the backend, used as a translation key
+  message: string; // developer-facing fallback
+  details?: Record<string, unknown>;
+};
 
 export type Result<T> =
   | { success: true; data: T; error: null }
-  | { success: false; data: null; error: ApiError }
+  | { success: false; data: null; error: ApiError };
 
-export const ok = <T>(data: T): Result<T> => ({ success: true, data, error: null })
-export const fail = (error: ApiError): Result<never> => ({ success: false, data: null, error })
+export const ok = <T>(data: T): Result<T> => ({
+  success: true,
+  data,
+  error: null,
+});
+export const fail = (error: ApiError): Result<never> => ({
+  success: false,
+  data: null,
+  error,
+});
 ```
 
 **Use a plain object union, not a class.** Server Action return values and Server→Client props must be serializable; class instances lose their prototype crossing that boundary, forcing awkward `.toJSON()` calls at every call site.
@@ -709,44 +748,52 @@ Every data function returns `Result<T>`. No throwing across layer boundaries, no
 
 ```ts
 // src/config/api/fetcher.ts
-import "server-only"
+import "server-only";
 
 type FetcherOptions = RequestInit & {
-  next?: { tags?: string[]; revalidate?: number | false }
-  skipAuth?: boolean
-}
+  next?: { tags?: string[]; revalidate?: number | false };
+  skipAuth?: boolean;
+};
 
-export async function fetcher<T>(url: string, options: FetcherOptions = {}): Promise<Result<T>> {
-  const headers = new Headers(options.headers)
-  headers.set("Content-Type", "application/json")
-  headers.set("Accept-Language", await getLocale())
+export async function fetcher<T>(
+  url: string,
+  options: FetcherOptions = {},
+): Promise<Result<T>> {
+  const headers = new Headers(options.headers);
+  headers.set("Content-Type", "application/json");
+  headers.set("Accept-Language", await getLocale());
 
   if (!options.skipAuth) {
-    const session = await getSession()
-    if (session?.accessToken) headers.set("Authorization", `Bearer ${session.accessToken.token}`)
+    const session = await getSession();
+    if (session?.accessToken)
+      headers.set("Authorization", `Bearer ${session.accessToken.token}`);
   }
 
   for (let attempt = 0; attempt <= RETRY.maxAttempts; attempt++) {
     try {
-      const response = await fetch(url, { ...options, headers })
+      const response = await fetch(url, { ...options, headers });
 
-      if (response.ok) return ok((await response.json()) as T)
+      if (response.ok) return ok((await response.json()) as T);
 
       // Never retry: the outcome will not change without new input.
-      if (TERMINAL_STATUSES.has(response.status)) return fail(await toApiError(response))
+      if (TERMINAL_STATUSES.has(response.status))
+        return fail(await toApiError(response));
 
-      if (attempt < RETRY.maxAttempts && RETRYABLE_STATUSES.has(response.status)) {
-        await sleep(RETRY.baseDelayMs * RETRY.multiplier ** attempt)
-        continue
+      if (
+        attempt < RETRY.maxAttempts &&
+        RETRYABLE_STATUSES.has(response.status)
+      ) {
+        await sleep(RETRY.baseDelayMs * RETRY.multiplier ** attempt);
+        continue;
       }
-      return fail(await toApiError(response))
+      return fail(await toApiError(response));
     } catch (cause) {
-      if (attempt >= RETRY.maxAttempts) return fail(toNetworkError(cause))
-      await sleep(RETRY.baseDelayMs * RETRY.multiplier ** attempt)
+      if (attempt >= RETRY.maxAttempts) return fail(toNetworkError(cause));
+      await sleep(RETRY.baseDelayMs * RETRY.multiplier ** attempt);
     }
   }
 
-  return fail({ status: 0, code: "UNKNOWN", message: "Unreachable" })
+  return fail({ status: 0, code: "UNKNOWN", message: "Unreachable" });
 }
 ```
 
@@ -762,7 +809,7 @@ Requirements:
 
 ```ts
 // src/routes/api-routes.ts
-const base = process.env.API_URL
+const base = process.env.API_URL;
 
 export const apiRoutes = {
   products: {
@@ -775,7 +822,7 @@ export const apiRoutes = {
     get: (cartId: string) => `${base}/carts/${cartId}`,
     addItem: (cartId: string) => `${base}/carts/${cartId}/items`,
   },
-} as const
+} as const;
 ```
 
 **Use functions for parameterized routes**, not `:id` string templates plus a runtime replacer. Functions are type-safe, refactorable, and cannot silently leave an unreplaced placeholder in a URL. (If you inherit a string-template builder, never let it lowercase the whole URL — identifiers can be case-sensitive.)
@@ -788,9 +835,12 @@ export const CacheTags = {
     byId: (id: string) => `products:${id}`,
     bySlug: (slug: string) => `products:slug:${slug}`,
   },
-  categories: { list: "categories:list", byId: (id: string) => `categories:${id}` },
+  categories: {
+    list: "categories:list",
+    byId: (id: string) => `categories:${id}`,
+  },
   inventory: { byProduct: (id: string) => `inventory:${id}` },
-} as const
+} as const;
 ```
 
 Per-entity tags let a single product update revalidate that product's page without dumping the whole catalog cache.
@@ -813,7 +863,7 @@ export const clientRoutes = {
       edit: (id: string) => `/admin/products/${id}/edit`,
     },
   },
-} as const
+} as const;
 ```
 
 No hardcoded URL strings anywhere else in the codebase.
@@ -822,13 +872,15 @@ No hardcoded URL strings anywhere else in the codebase.
 
 ```ts
 // modules/products/queries/get-products.ts
-import "server-only"
+import "server-only";
 
-export async function getProducts(searchParams: SearchParams): Promise<Result<Paginated<Product>>> {
-  const url = buildUrl(apiRoutes.products.list, searchParams)
-  return fetcher<Paginated<Product>>(url, {
+export async function getProducts(
+  params: GetProductsParams = {},
+): Promise<Result<GetProductsResponse>> {
+  const url = buildUrl(apiRoutes.products.list, params);
+  return fetcher<GetProductsResponse>(url, {
     next: { tags: [CacheTags.products.list], revalidate: 300 },
-  })
+  });
 }
 ```
 
@@ -836,8 +888,8 @@ Consumed directly in a container:
 
 ```tsx
 export async function ProductListContainer({ searchParams }: Props) {
-  const result = await getProducts(searchParams)
-  if (!result.success) return <ErrorState error={result.error} />
+  const result = await getProducts(searchParams);
+  if (!result.success) return <ErrorState error={result.error} />;
 
   return (
     <>
@@ -845,7 +897,7 @@ export async function ProductListContainer({ searchParams }: Props) {
       <ProductFilters />
       <ProductTable data={result.data} searchParams={searchParams} />
     </>
-  )
+  );
 }
 ```
 
@@ -853,26 +905,33 @@ export async function ProductListContainer({ searchParams }: Props) {
 
 ```ts
 // modules/products/actions/create-product.ts
-"use server"
+"use server";
 
 export async function createProduct(input: unknown): Promise<Result<Product>> {
-  await requirePermission("create", "Product")                    // 1. authorize
+  await requirePermission("create", "Product"); // 1. authorize
 
-  const parsed = productApiSchema.safeParse(input)                // 2. re-validate
+  const parsed = productApiSchema.safeParse(input); // 2. re-validate
   if (!parsed.success) {
-    return fail({ status: 422, code: "VALIDATION_ERROR", message: "Invalid input", details: parsed.error.flatten() })
+    return fail({
+      status: 422,
+      code: "VALIDATION_ERROR",
+      message: "Invalid input",
+      details: parsed.error.flatten(),
+    });
   }
 
-  const result = await fetcher<Product>(apiRoutes.products.create, {   // 3. execute
+  const result = await fetcher<Product>(apiRoutes.products.create, {
+    // 3. execute
     method: "POST",
     body: JSON.stringify(parsed.data),
-  })
+  });
 
-  if (result.success) {                                           // 4. invalidate
-    revalidateTag(CacheTags.products.list)
+  if (result.success) {
+    // 4. invalidate
+    revalidateTag(CacheTags.products.list);
   }
 
-  return result                                                   // 5. return, never throw
+  return result; // 5. return, never throw
 }
 ```
 
@@ -882,13 +941,13 @@ export async function createProduct(input: unknown): Promise<Result<Product>> {
 
 `app/api/` is **not** where CRUD lives. Only these belong there:
 
-| Handler | Why it cannot be a Server Action |
-|---|---|
-| `api/auth/[...]` | The auth library owns these endpoints. |
-| `api/webhooks/[provider]` | External systems POST to a URL; they cannot invoke a Server Action. |
-| `api/health` | Infrastructure probes need a plain HTTP endpoint. |
-| `api/revalidate` | On-demand cache invalidation triggered by an external CMS/PIM. Must verify a shared secret. |
-| `sitemap.ts`, `robots.ts`, `opengraph-image.tsx` | Framework file conventions. |
+| Handler                                          | Why it cannot be a Server Action                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `api/auth/[...]`                                 | The auth library owns these endpoints.                                                      |
+| `api/webhooks/[provider]`                        | External systems POST to a URL; they cannot invoke a Server Action.                         |
+| `api/health`                                     | Infrastructure probes need a plain HTTP endpoint.                                           |
+| `api/revalidate`                                 | On-demand cache invalidation triggered by an external CMS/PIM. Must verify a shared secret. |
+| `sitemap.ts`, `robots.ts`, `opengraph-image.tsx` | Framework file conventions.                                                                 |
 
 Everything else — every product, order, cart, and customer mutation — is a Server Action.
 
@@ -898,7 +957,9 @@ Backend errors carry a stable machine `code`. Translate it, with the raw message
 
 ```ts
 export function translateApiError(t: TranslateFn, error: ApiError): string {
-  return t.has(`errors.api.${error.code}`) ? t(`errors.api.${error.code}`) : error.message
+  return t.has(`errors.api.${error.code}`)
+    ? t(`errors.api.${error.code}`)
+    : error.message;
 }
 ```
 
@@ -917,27 +978,29 @@ This separation is deliberate and mandatory.
 // Shape #1: what the FORM holds. Optimized for UI controls, with translated messages.
 export const productFormSchema = (t: TranslateFn) =>
   z.object({
-    name: z.string().min(1, t("validation.required")).max(120, t("validation.maxLength", { max: 120 })),
-    priceMinor: z.number().int().nonnegative(t("validation.nonNegative")),
-    category: selectOptionSchema,                       // { value, label } — what a combobox produces
+    name: z
+      .string()
+      .min(1, t("validation.required"))
+      .max(120, t("validation.maxLength", { max: 120 })),
+    price: z.number().nonnegative(t("validation.nonNegative")),
+    category: selectOptionSchema, // { value, label } — what a combobox produces
     tags: z.array(selectOptionSchema),
     isActive: z.boolean(),
-  })
+  });
 
-export type ProductFormValues = z.infer<ReturnType<typeof productFormSchema>>
+export type ProductFormValues = z.infer<ReturnType<typeof productFormSchema>>;
 ```
 
 ```ts
 // modules/products/schemas/product-api-schema.ts
 // Shape #2: what the API accepts. Flat ids, no UI artifacts.
-export const productApiSchema = productFormSchema(identityT)
-  .transform((v) => ({
-    name: v.name.trim(),
-    priceMinor: v.priceMinor,
-    categoryId: v.category.value,
-    tagIds: v.tags.map((t) => t.value),
-    isActive: v.isActive,
-  }))
+export const productApiSchema = productFormSchema(identityT).transform((v) => ({
+  name: v.name.trim(),
+  price: v.price,
+  categoryId: v.category.value,
+  tagIds: v.tags.map((t) => t.value),
+  isActive: v.isActive,
+}));
 ```
 
 Plus a mapper for the reverse direction, used to populate `defaultValues` when editing:
@@ -956,37 +1019,42 @@ Why: the shape a combobox needs (`{value,label}`) is not the shape an API wants 
 ### 12.3 The form provider
 
 ```tsx
-"use client"
+"use client";
 
 export function ProductFormProvider({ mode, product, children }: Props) {
-  const t = useTranslations()
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
+  const t = useTranslations();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
   const form = useForm<ProductFormValues>({
     defaultValues: product ? toProductFormValues(product) : productFormDefaults,
     resolver: zodResolver(productFormSchema(t)),
     mode: "onChange",
-  })
+  });
 
   const onSubmit = (values: ProductFormValues) => {
     startTransition(async () => {
-      const payload = productApiSchema.parse(values)
-      const result = mode === "edit"
-        ? await updateProduct(product!.id, payload)
-        : await createProduct(payload)
+      const payload = productApiSchema.parse(values);
+      const result =
+        mode === "edit"
+          ? await updateProduct(product!.id, payload)
+          : await createProduct(payload);
 
       if (!result.success) {
-        toast.error(translateApiError(t, result.error))
-        return
+        toast.error(translateApiError(t, result.error));
+        return;
       }
 
-      toast.success(t("products.saved"))
-      router.replace(clientRoutes.admin.products.list)
-    })
-  }
+      toast.success(t("products.saved"));
+      router.replace(clientRoutes.admin.products.list);
+    });
+  };
 
-  return <FormProvider methods={form} onSubmit={onSubmit} isPending={isPending}>{children}</FormProvider>
+  return (
+    <FormProvider methods={form} onSubmit={onSubmit} isPending={isPending}>
+      {children}
+    </FormProvider>
+  );
 }
 ```
 
@@ -1002,7 +1070,7 @@ Field components live in the design system and bind themselves to the form conte
 
 ```tsx
 <RHFInput name="name" label={t("products.fields.name")} />
-<RHFMoneyInput name="priceMinor" currency={currency} />
+<RHFMoneyInput name="price" currency={STORE_CURRENCY} />
 <RHFCombobox name="category" options={categories} />
 <RHFSwitch name="isActive" />
 ```
@@ -1018,12 +1086,12 @@ const stepFields: Record<CheckoutStep, FieldPath<CheckoutValues>[]> = {
   contact: ["email"],
   shipping: ["shippingAddress", "shippingMethodId"],
   payment: ["paymentMethodId"],
-}
+};
 
 const goNext = async () => {
-  const valid = await form.trigger(stepFields[step])   // validate only this step
-  if (valid) setStep(nextOf(step))
-}
+  const valid = await form.trigger(stepFields[step]); // validate only this step
+  if (valid) setStep(nextOf(step));
+};
 ```
 
 Do **not** build a wizard when the real requirement is "one form whose fields change shape based on a discriminator". For that case, render conditionally and express the conditional requirements with `.superRefine()`:
@@ -1079,13 +1147,13 @@ Benefits you get for free: shareable, bookmarkable, back-button correct, survive
 
 **Pick one parameter vocabulary and never deviate:**
 
-| Concept | Parameter |
-|---|---|
-| Page number | `page` |
-| Page size | `perPage` |
-| Sort | `sort` (`-field` = descending) |
-| Free-text search | `q` |
-| Filters | one param per filter, named after the field |
+| Concept          | Parameter                                   |
+| ---------------- | ------------------------------------------- |
+| Page number      | `page`                                      |
+| Page size        | `perPage`                                   |
+| Sort             | `sort` (`-field` = descending)              |
+| Free-text search | `q`                                         |
+| Filters          | one param per filter, named after the field |
 
 Two different page-size parameter names in one app (`perPage` here, `rowsPerPage` there) is a real, user-visible inconsistency. Define these in one constants file and import them.
 
@@ -1095,20 +1163,30 @@ Two different page-size parameter names in one app (`perPage` here, `rowsPerPage
 
 ```tsx
 // modules/checkout/state/checkout-context.tsx
-"use client"
+"use client";
 
-const CheckoutContext = createContext<{ state: CheckoutState; dispatch: Dispatch<CheckoutAction> } | null>(null)
+const CheckoutContext = createContext<{
+  state: CheckoutState;
+  dispatch: Dispatch<CheckoutAction>;
+} | null>(null);
 
 export function CheckoutStateProvider({ children }: PropsWithChildren) {
-  const [state, dispatch] = useReducer(checkoutReducer, initialCheckoutState)
-  const value = useMemo(() => ({ state, dispatch }), [state])
-  return <CheckoutContext.Provider value={value}>{children}</CheckoutContext.Provider>
+  const [state, dispatch] = useReducer(checkoutReducer, initialCheckoutState);
+  const value = useMemo(() => ({ state, dispatch }), [state]);
+  return (
+    <CheckoutContext.Provider value={value}>
+      {children}
+    </CheckoutContext.Provider>
+  );
 }
 
 export function useCheckoutState() {
-  const ctx = useContext(CheckoutContext)
-  if (!ctx) throw new Error("useCheckoutState must be used within CheckoutStateProvider")
-  return ctx
+  const ctx = useContext(CheckoutContext);
+  if (!ctx)
+    throw new Error(
+      "useCheckoutState must be used within CheckoutStateProvider",
+    );
+  return ctx;
 }
 ```
 
@@ -1121,7 +1199,10 @@ If you find yourself writing this file for the third time, extract a small `crea
 The commerce case: a customer is filling in checkout and taps "add a new address", which navigates away. Persist the in-progress values keyed by flow, restore on return, and clear on success:
 
 ```ts
-const draft = useSessionStorage<CheckoutValues>(StorageKeys.CheckoutDraft, defaults)
+const draft = useSessionStorage<CheckoutValues>(
+  StorageKeys.CheckoutDraft,
+  defaults,
+);
 ```
 
 **Name the folder and the hook after the storage you actually use.** A directory called `local-storage/` that writes to `sessionStorage` will mislead every future reader — and one of them will "fix" the mismatch in the wrong direction.
@@ -1144,25 +1225,31 @@ There is **one** table system, in `components/data-table/`. Do not build a secon
 
 ```ts
 export type ColumnDef<T> = {
-  header: string
-  field?: keyof T                          // typed direct access
-  cell?: (row: T) => React.ReactNode       // or a custom renderer
-  sortable?: boolean
-  sortKey?: string                         // the field name the API expects, if it differs
-  width?: number
-  flex?: number
-  align?: "left" | "center" | "right"
-}
+  header: string;
+  field?: keyof T; // typed direct access
+  cell?: (row: T) => React.ReactNode; // or a custom renderer
+  sortable?: boolean;
+  sortKey?: string; // the field name the API expects, if it differs
+  width?: number;
+  flex?: number;
+  align?: "left" | "center" | "right";
+};
 ```
 
 ```tsx
 const columns: ColumnDef<Product>[] = [
   { header: t("fields.name"), field: "name", sortable: true, flex: 2 },
   { header: t("fields.sku"), field: "sku", width: 140 },
-  { header: t("fields.price"), cell: (p) => <Money value={p.price} />, align: "right", sortable: true, sortKey: "priceMinor" },
+  {
+    header: t("fields.price"),
+    cell: (p) => <Money value={p.price} />,
+    align: "right",
+    sortable: true,
+    sortKey: "price",
+  },
   { header: t("fields.stock"), cell: (p) => <StockBadge quantity={p.stock} /> },
   { header: "", cell: (p) => <RowActions product={p} />, width: 56 },
-]
+];
 ```
 
 ### Requirements
@@ -1179,15 +1266,15 @@ const columns: ColumnDef<Product>[] = [
 
 ### What goes where
 
-| Belongs in `packages/components` | Belongs in `apps/web` |
-|---|---|
-| Primitives (button, input, dialog, table, sheet, badge…) | Layout composition (header, sidebar, footer) |
+| Belongs in `packages/components`                               | Belongs in `apps/web`                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Primitives (button, input, dialog, table, sheet, badge…)       | Layout composition (header, sidebar, footer)                       |
 | RHF-bound fields (`RHFInput`, `RHFCombobox`, `RHFMoneyInput`…) | Domain components (`ProductCard`, `CartLineItem`, `OrderTimeline`) |
-| Design tokens and global CSS | Page-level compositions |
-| Curated re-exports of third-party libs | Anything that imports from `@/modules/**` |
-| Generic hooks (`useIsMobile`, `useDebounce`) | Anything that knows a business rule |
+| Design tokens and global CSS                                   | Page-level compositions                                            |
+| Curated re-exports of third-party libs                         | Anything that imports from `@/modules/**`                          |
+| Generic hooks (`useIsMobile`, `useDebounce`)                   | Anything that knows a business rule                                |
 
-**Rule of thumb:** if it mentions a product, an order, a cart, or a price *rule*, it is not a design system component.
+**Rule of thumb:** if it mentions a product, an order, a cart, or a price _rule_, it is not a design system component.
 
 ### Curated third-party re-exports
 
@@ -1195,7 +1282,7 @@ The UI package is the single place third-party UI dependencies are declared, and
 
 ```ts
 // packages/components/src/lib/dates.ts
-export { format, addDays, differenceInDays, type DateRange } from "date-fns"
+export { format, addDays, differenceInDays, type DateRange } from "date-fns";
 ```
 
 Apps import `@repo/components/lib/dates`, never `date-fns` directly. This gives you one upgrade point, one place to enforce consistent options, and prevents four apps from pinning three different versions.
@@ -1208,14 +1295,18 @@ Apps import `@repo/components/lib/dates`, never `date-fns` directly. This gives 
   "style": "base-nova",
   "rsc": true,
   "tsx": true,
-  "tailwind": { "css": "src/app/[locale]/globals.css", "baseColor": "neutral", "cssVariables": true },
+  "tailwind": {
+    "css": "src/app/[locale]/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+  },
   "aliases": {
     "components": "@/components",
     "hooks": "@/hooks",
     "lib": "@/lib",
     "utils": "@repo/components/lib/utils",
-    "ui": "@repo/components/ui"
-  }
+    "ui": "@repo/components/ui",
+  },
 }
 ```
 
@@ -1231,27 +1322,25 @@ A shared component needing translated micro-copy (combobox "no results", date pi
 
 ### 16.1 Money
 
-```ts
-// lib/types/money.ts
-export type Money = {
-  amountMinor: number      // integer: cents, pence, etc. NEVER a float
-  currency: string         // ISO 4217, e.g. "USD"
-}
-```
+The API (`ProductDto.Price`) sends prices as a C# `decimal`, which arrives as a plain JSON number, with no currency. The web mirrors that: `price: number`, and the currency is `STORE_CURRENCY` (`lib/constants/store.ts`).
 
 Rules:
 
-1. **Integer minor units everywhere.** `19.99` as a float is a rounding bug waiting for a large enough order.
+1. **No arithmetic on prices in the web.** A JSON number is a float in JS, so `0.1 + 0.2` bugs are real. The web only displays the values the API returns.
 2. **Never do arithmetic on formatted strings.** Format only at the render boundary.
-3. **The server computes every total.** Subtotal, discounts, shipping, tax, grand total. The client displays what the server returned. A client-computed total *will* eventually disagree with the charge, and the customer will screenshot it.
+3. **The server computes every total.** Subtotal, discounts, shipping, tax, grand total. The client displays what the server returned. A client-computed total _will_ eventually disagree with the charge, and the customer will screenshot it.
 4. **Round once, at the end,** using the rule your tax jurisdiction requires — not at each line.
-5. Store the currency next to the amount. A bare number is meaningless in a multi-currency catalog.
+5. The catalog is single-currency today. If the API ever adds a currency per price, mirror it in the type and pass it to `<Money>`.
 6. Format with the locale-aware formatter, never string concatenation:
 
 ```tsx
-export function Money({ value }: { value: Money }) {
-  const format = useFormatter()
-  return <span>{format.number(value.amountMinor / 100, { style: "currency", currency: value.currency })}</span>
+export function Money({ value }: { value: number }) {
+  const format = useFormatter();
+  return (
+    <span>
+      {format.number(value, { style: "currency", currency: STORE_CURRENCY })}
+    </span>
+  );
 }
 ```
 
@@ -1261,17 +1350,19 @@ export function Money({ value }: { value: Money }) {
 
 ```ts
 // modules/cart/actions/cart-session.ts
-import "server-only"
+import "server-only";
 
-const CART_COOKIE = "cart_id"
+const CART_COOKIE = "cart_id";
 
 export async function getOrCreateCartId(): Promise<string> {
-  const jar = await cookies()
-  const existing = jar.get(CART_COOKIE)?.value
-  if (existing) return existing
+  const jar = await cookies();
+  const existing = jar.get(CART_COOKIE)?.value;
+  if (existing) return existing;
 
-  const created = await fetcher<{ id: string }>(apiRoutes.cart.create, { method: "POST" })
-  if (!created.success) throw new Error("Cannot create cart")
+  const created = await fetcher<{ id: string }>(apiRoutes.cart.create, {
+    method: "POST",
+  });
+  if (!created.success) throw new Error("Cannot create cart");
 
   jar.set(CART_COOKIE, created.data.id, {
     httpOnly: true,
@@ -1279,36 +1370,41 @@ export async function getOrCreateCartId(): Promise<string> {
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
-  })
-  return created.data.id
+  });
+  return created.data.id;
 }
 ```
 
 ```ts
 // modules/cart/actions/add-to-cart.ts
-"use server"
+"use server";
 
 const addToCartSchema = z.object({
   variantId: z.string().uuid(),
   quantity: z.number().int().min(1).max(99),
-})
+});
 // NOTE: no price field. The client does not get to propose a price.
 
 export async function addToCart(input: unknown): Promise<Result<Cart>> {
-  const parsed = addToCartSchema.safeParse(input)
-  if (!parsed.success) return fail({ status: 422, code: "VALIDATION_ERROR", message: "Invalid input" })
+  const parsed = addToCartSchema.safeParse(input);
+  if (!parsed.success)
+    return fail({
+      status: 422,
+      code: "VALIDATION_ERROR",
+      message: "Invalid input",
+    });
 
-  const cartId = await getOrCreateCartId()
+  const cartId = await getOrCreateCartId();
 
   // The backend resolves current price and validates stock. Both are authoritative there.
   const result = await fetcher<Cart>(apiRoutes.cart.addItem(cartId), {
     method: "POST",
     body: JSON.stringify(parsed.data),
     cache: "no-store",
-  })
+  });
 
-  if (result.success) revalidateTag(CacheTags.cart.byId(cartId))
-  return result
+  if (result.success) revalidateTag(CacheTags.cart.byId(cartId));
+  return result;
 }
 ```
 
@@ -1321,24 +1417,29 @@ Why server-owned:
 **Optimistic UI** is how you keep it feeling instant despite the round trip:
 
 ```tsx
-"use client"
+"use client";
 
 export function AddToCartButton({ variantId }: Props) {
-  const [optimisticCount, addOptimistic] = useOptimistic(count, (n, add: number) => n + add)
-  const [isPending, startTransition] = useTransition()
+  const [optimisticCount, addOptimistic] = useOptimistic(
+    count,
+    (n, add: number) => n + add,
+  );
+  const [isPending, startTransition] = useTransition();
 
   return (
     <Button
       disabled={isPending}
-      onClick={() => startTransition(async () => {
-        addOptimistic(1)                                  // instant feedback
-        const result = await addToCart({ variantId, quantity: 1 })
-        if (!result.success) toast.error(translateApiError(t, result.error))   // React reverts automatically
-      })}
+      onClick={() =>
+        startTransition(async () => {
+          addOptimistic(1); // instant feedback
+          const result = await addToCart({ variantId, quantity: 1 });
+          if (!result.success) toast.error(translateApiError(t, result.error)); // React reverts automatically
+        })
+      }
     >
       {t("cart.add")}
     </Button>
-  )
+  );
 }
 ```
 
@@ -1346,7 +1447,7 @@ export function AddToCartButton({ variantId }: Props) {
 
 ### 16.3 Product catalog
 
-- Products are read through **ISR with tags**: `revalidate` on a timer *and* `revalidateTag` on admin edits and PIM webhooks.
+- Products are read through **ISR with tags**: `revalidate` on a timer _and_ `revalidateTag` on admin edits and PIM webhooks.
 - `generateStaticParams` prerenders your top-N products and categories; the rest render on first request and are then cached.
 - **Stock is not part of the cached product page** unless your revalidation is fast enough. Render availability from a separate, uncached (or short-TTL) source, or accept and design for eventual consistency ("only 3 left" being briefly wrong is fine; "in stock" on a sold-out item is not).
 - Category and search pages must handle: no results, too many results (cap and paginate), and invalid filter values in the URL (ignore them, do not crash).
@@ -1370,19 +1471,20 @@ Checkout is the highest-stakes flow in the app. Non-negotiables:
 ```ts
 // app/api/webhooks/payments/route.ts
 export async function POST(request: Request) {
-  const signature = request.headers.get("x-signature")
-  const raw = await request.text()                       // raw body — needed to verify
+  const signature = request.headers.get("x-signature");
+  const raw = await request.text(); // raw body — needed to verify
 
   if (!verifySignature(raw, signature, process.env.PAYMENT_WEBHOOK_SECRET!)) {
-    return new Response("Invalid signature", { status: 401 })
+    return new Response("Invalid signature", { status: 401 });
   }
 
-  const event = JSON.parse(raw) as PaymentEvent
-  if (await alreadyProcessed(event.id)) return new Response("OK", { status: 200 })
+  const event = JSON.parse(raw) as PaymentEvent;
+  if (await alreadyProcessed(event.id))
+    return new Response("OK", { status: 200 });
 
-  await handlePaymentEvent(event)
-  revalidateTag(CacheTags.orders.byId(event.orderId))
-  return new Response("OK", { status: 200 })
+  await handlePaymentEvent(event);
+  revalidateTag(CacheTags.orders.byId(event.orderId));
+  return new Response("OK", { status: 200 });
 }
 ```
 
@@ -1406,9 +1508,9 @@ The storefront lives or dies on this. The admin needs none of it.
 
 ```tsx
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, locale } = await params
-  const product = await getProductBySlug(slug)
-  if (!product.success) return {}
+  const { slug, locale } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product.success) return {};
 
   return {
     title: product.data.seoTitle ?? product.data.name,
@@ -1418,7 +1520,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       languages: buildLanguageAlternates(clientRoutes.storefront.product(slug)),
     },
     openGraph: { images: [product.data.image.url], type: "website" },
-  }
+  };
 }
 ```
 
@@ -1451,14 +1553,14 @@ Rules:
 
 ## 19. Performance budgets
 
-For a storefront, performance *is* revenue. Enforce these in CI on the public routes:
+For a storefront, performance _is_ revenue. Enforce these in CI on the public routes:
 
-| Metric | Budget |
-|---|---|
-| LCP (product & category pages, mobile) | ≤ 2.5s |
-| CLS | ≤ 0.1 |
-| INP | ≤ 200ms |
-| First-load JS, storefront route | ≤ 130KB gzipped |
+| Metric                                 | Budget          |
+| -------------------------------------- | --------------- |
+| LCP (product & category pages, mobile) | ≤ 2.5s          |
+| CLS                                    | ≤ 0.1           |
+| INP                                    | ≤ 200ms         |
+| First-load JS, storefront route        | ≤ 130KB gzipped |
 
 Practices:
 
@@ -1474,12 +1576,12 @@ Practices:
 
 Test in proportion to risk. In commerce, risk concentrates in money and inventory.
 
-| Layer | Tool | What to cover |
-|---|---|---|
-| Pure logic | Vitest | Money arithmetic, discount rules, tax, cart totals, mappers, Zod schemas. **Exhaustive — this is where bugs cost cash.** |
-| Server Actions | Vitest + mocked fetcher | Auth rejection, validation rejection, cache invalidation called, `Result` shape on success and failure. |
-| Components | Testing Library | Forms (validation messages, submit), tables (empty/error/loaded), permission-gated UI. |
-| Critical flows | Playwright | Browse → add to cart → checkout → order confirmation. Guest **and** authenticated. Payment provider in test mode. |
+| Layer          | Tool                    | What to cover                                                                                                            |
+| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Pure logic     | Vitest                  | Money arithmetic, discount rules, tax, cart totals, mappers, Zod schemas. **Exhaustive — this is where bugs cost cash.** |
+| Server Actions | Vitest + mocked fetcher | Auth rejection, validation rejection, cache invalidation called, `Result` shape on success and failure.                  |
+| Components     | Testing Library         | Forms (validation messages, submit), tables (empty/error/loaded), permission-gated UI.                                   |
+| Critical flows | Playwright              | Browse → add to cart → checkout → order confirmation. Guest **and** authenticated. Payment provider in test mode.        |
 
 Minimum bar for any PR touching money, cart, or checkout: unit tests for the calculation, and an E2E covering the happy path plus one failure path.
 
@@ -1491,8 +1593,8 @@ Minimum bar for any PR touching money, cart, or checkout: unit tests for the cal
 // next.config.ts
 const nextConfig: NextConfig = {
   transpilePackages: ["@repo/components"],
-  output: "standalone",           // minimal server bundle for containers
-}
+  output: "standalone", // minimal server bundle for containers
+};
 ```
 
 Multi-stage Docker build, using the monorepo pruner so the image context stays small:
@@ -1538,18 +1640,18 @@ These are mechanical. Enforce them with lint rules where possible, review where 
 
 ### Files and folders
 
-| Thing | Convention | Example |
-|---|---|---|
-| Folders | `kebab-case` | `product-variants/` |
-| Component files | `kebab-case.tsx` | `product-card.tsx` |
-| Hook files | `kebab-case.ts`, always `use-` prefixed | `use-cart-summary.ts` |
-| Server Action files | `kebab-case.ts`, verb-first | `create-product.ts` |
-| Type files | `kebab-case.ts` | `order-types.ts` |
-| React components | `PascalCase` | `ProductCard` |
-| Hooks | `camelCase`, `use` prefix | `useCartSummary` |
-| Constants | `SCREAMING_SNAKE_CASE` | `MAX_CART_QUANTITY` |
-| Zod schemas | `camelCase`, `Schema` suffix | `productFormSchema` |
-| Types/interfaces | `PascalCase`, no `I` prefix | `Product`, not `IProduct` |
+| Thing               | Convention                              | Example                   |
+| ------------------- | --------------------------------------- | ------------------------- |
+| Folders             | `kebab-case`                            | `product-variants/`       |
+| Component files     | `kebab-case.tsx`                        | `product-card.tsx`        |
+| Hook files          | `kebab-case.ts`, always `use-` prefixed | `use-cart-summary.ts`     |
+| Server Action files | `kebab-case.ts`, verb-first             | `create-product.ts`       |
+| Type files          | `kebab-case.ts`                         | `order-types.ts`          |
+| React components    | `PascalCase`                            | `ProductCard`             |
+| Hooks               | `camelCase`, `use` prefix               | `useCartSummary`          |
+| Constants           | `SCREAMING_SNAKE_CASE`                  | `MAX_CART_QUANTITY`       |
+| Zod schemas         | `camelCase`, `Schema` suffix            | `productFormSchema`       |
+| Types/interfaces    | `PascalCase`, no `I` prefix             | `Product`, not `IProduct` |
 
 ### The plural/singular contract
 
@@ -1584,28 +1686,28 @@ Mixed `container/` and `containers/` across modules is the single most common so
 
 Each of these is a real failure mode that costs far more to remove later than to avoid now.
 
-| # | Anti-pattern | Why it hurts |
-|---|---|---|
-| 1 | `"use client"` at the top of a layout or page "so the children work" | Ships the entire subtree to the browser and disables server data access. Use the children-as-slot pattern instead. |
-| 2 | A Server Action without input validation or an authorization check | It is a public endpoint. This is a direct path to unauthorized writes. |
-| 3 | Trusting a client-supplied price, discount, or stock level | Trivially forgeable. Resolve them server-side, always. |
-| 4 | Floats for money | Rounding errors that appear only at scale, in production, in reconciliation. |
-| 5 | Filters or pagination in `useState` | Unshareable, lost on refresh, broken back button. |
-| 6 | Two components solving the same problem (two paginators, two filter providers, two loading indicators) | Both drift; bugs get fixed in one. Pick one, delete the other. |
-| 7 | Two different query-param names for the same concept | Produces inconsistent URLs across a single app. |
-| 8 | Declaring a type field or config value you never assign (`session.error`, a status code listed as retryable but returned earlier) | Creates dead branches that look like working safety nets. |
-| 9 | Copying a design system primitive into an app to tweak it | Two copies, one gets fixed. Extend it in the package instead. |
-| 10 | A "generic" component hardcoded to a specific translation namespace | Not generic. The next reuse either breaks or copies it. |
-| 11 | A folder named for storage/behavior it does not implement (`local-storage/` writing to `sessionStorage`) | Someone will eventually "fix" the mismatch in the wrong direction. |
-| 12 | An extra nesting level with no facade (`modules/products/module/...`) | Carries no information; every reader pays the navigation cost forever. |
-| 13 | Duplicating the same authorization predicate in three places | They drift. The drift is a security bug. |
-| 14 | An error boundary or helper that nothing ever triggers (`forbidden.tsx` with no `forbidden()` call) | Misleads reviewers into thinking a case is handled. |
-| 15 | A route-level helper defined but not exported under the framework's expected name | Silently does nothing (e.g. static params never generated). Verify the build output, not the source. |
-| 16 | Dependencies in `package.json` that nothing imports | Install time, audit noise, and a false signal about how the app works. |
-| 17 | Two config files for the same tool (`eslint.config.js` **and** `.mjs`) | Only one is active; edits to the other silently do nothing. |
-| 18 | Swallowing errors in an access-control interceptor | Turns a crash into an open door. Gating code fails closed. |
-| 19 | Session/permission lookups repeated per call without memoization | A page with several parallel queries decodes the same session repeatedly. Wrap in a request-scoped cache. |
-| 20 | Caching a personalized route (cart, account, checkout) | Cross-customer data leakage. The most severe failure on this list. |
+| #   | Anti-pattern                                                                                                                      | Why it hurts                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1   | `"use client"` at the top of a layout or page "so the children work"                                                              | Ships the entire subtree to the browser and disables server data access. Use the children-as-slot pattern instead. |
+| 2   | A Server Action without input validation or an authorization check                                                                | It is a public endpoint. This is a direct path to unauthorized writes.                                             |
+| 3   | Trusting a client-supplied price, discount, or stock level                                                                        | Trivially forgeable. Resolve them server-side, always.                                                             |
+| 4   | Floats for money                                                                                                                  | Rounding errors that appear only at scale, in production, in reconciliation.                                       |
+| 5   | Filters or pagination in `useState`                                                                                               | Unshareable, lost on refresh, broken back button.                                                                  |
+| 6   | Two components solving the same problem (two paginators, two filter providers, two loading indicators)                            | Both drift; bugs get fixed in one. Pick one, delete the other.                                                     |
+| 7   | Two different query-param names for the same concept                                                                              | Produces inconsistent URLs across a single app.                                                                    |
+| 8   | Declaring a type field or config value you never assign (`session.error`, a status code listed as retryable but returned earlier) | Creates dead branches that look like working safety nets.                                                          |
+| 9   | Copying a design system primitive into an app to tweak it                                                                         | Two copies, one gets fixed. Extend it in the package instead.                                                      |
+| 10  | A "generic" component hardcoded to a specific translation namespace                                                               | Not generic. The next reuse either breaks or copies it.                                                            |
+| 11  | A folder named for storage/behavior it does not implement (`local-storage/` writing to `sessionStorage`)                          | Someone will eventually "fix" the mismatch in the wrong direction.                                                 |
+| 12  | An extra nesting level with no facade (`modules/products/module/...`)                                                             | Carries no information; every reader pays the navigation cost forever.                                             |
+| 13  | Duplicating the same authorization predicate in three places                                                                      | They drift. The drift is a security bug.                                                                           |
+| 14  | An error boundary or helper that nothing ever triggers (`forbidden.tsx` with no `forbidden()` call)                               | Misleads reviewers into thinking a case is handled.                                                                |
+| 15  | A route-level helper defined but not exported under the framework's expected name                                                 | Silently does nothing (e.g. static params never generated). Verify the build output, not the source.               |
+| 16  | Dependencies in `package.json` that nothing imports                                                                               | Install time, audit noise, and a false signal about how the app works.                                             |
+| 17  | Two config files for the same tool (`eslint.config.js` **and** `.mjs`)                                                            | Only one is active; edits to the other silently do nothing.                                                        |
+| 18  | Swallowing errors in an access-control interceptor                                                                                | Turns a crash into an open door. Gating code fails closed.                                                         |
+| 19  | Session/permission lookups repeated per call without memoization                                                                  | A page with several parallel queries decodes the same session repeatedly. Wrap in a request-scoped cache.          |
+| 20  | Caching a personalized route (cart, account, checkout)                                                                            | Cross-customer data leakage. The most severe failure on this list.                                                 |
 
 ---
 
@@ -1618,9 +1720,10 @@ Follow this exactly when adding a domain (e.g. `discounts`). It should take one 
 **2. Routes and tags** — add to `routes/api-routes.ts`, `routes/client-routes.ts`, `routes/cache-tags.ts`.
 
 **3. Schemas** — `modules/discounts/schemas/`:
-   - `discount-form-schema.ts` — `(t) => z.object(...)` + inferred type + defaults.
-   - `discount-api-schema.ts` — `.transform()` to the API shape.
-   - `modules/discounts/utils/to-form-values.ts` — API → form mapper for editing.
+
+- `discount-form-schema.ts` — `(t) => z.object(...)` + inferred type + defaults.
+- `discount-api-schema.ts` — `.transform()` to the API shape.
+- `modules/discounts/utils/to-form-values.ts` — API → form mapper for editing.
 
 **4. Queries** — `modules/discounts/queries/`: `import "server-only"`, tagged `fetcher` calls returning `Result<T>`.
 
@@ -1649,11 +1752,13 @@ Then verify against the [definition of done](#25-definition-of-done).
 A change is not done until every applicable box is checked.
 
 **Correctness**
+
 - [ ] `pnpm typecheck` and `pnpm lint` pass with zero warnings.
 - [ ] Tests pass; new logic (especially money/cart/checkout) has tests.
 - [ ] Loading, empty, and error states are implemented — not just the happy path.
 
 **Architecture**
+
 - [ ] Client boundary is as deep as possible; no unnecessary `"use client"`.
 - [ ] Every new Server Action validates input **and** checks authorization.
 - [ ] Every mutation invalidates the right cache tags.
@@ -1662,12 +1767,14 @@ A change is not done until every applicable box is checked.
 - [ ] Folder and file naming follow [§22](#22-naming-and-code-conventions) exactly.
 
 **Commerce**
-- [ ] All amounts are integer minor units with an explicit currency.
+
+- [ ] Amounts are displayed as the API returns them; the web computes no totals.
 - [ ] No price, discount, or stock value is trusted from the client.
 - [ ] Personalized routes are `force-dynamic` and not cached.
 - [ ] Money-affecting operations are idempotent where retries are possible.
 
 **Front of house**
+
 - [ ] Public routes export real `generateMetadata` (title, description, canonical, alternates).
 - [ ] Product pages emit valid structured data.
 - [ ] Images have explicit dimensions and meaningful `alt` text.
@@ -1675,6 +1782,7 @@ A change is not done until every applicable box is checked.
 - [ ] Every new translation key exists in **all** locales.
 
 **Operability**
+
 - [ ] Errors are reported with enough context to debug, and scrubbed of PII.
 - [ ] New environment variables are documented in `.env.example` and validated at startup.
 - [ ] No dead code, no commented-out blocks, no unused dependencies introduced.
