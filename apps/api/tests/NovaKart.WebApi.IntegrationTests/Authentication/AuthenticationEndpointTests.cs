@@ -42,7 +42,7 @@ public sealed class AuthenticationEndpointTests(ProductsApiFixture fixture)
     public async Task Signup_PersistsHashedPasswordAndProfile_AndAlwaysAssignsUser()
     {
         using var client = fixture.CreateClient();
-        var account = NewAccount();
+        var account = NewAccount() with { Email = $"NewAccount-{Guid.NewGuid():N}@example.com" };
         using var response = await client.PostAsJsonAsync(SignupUrl, new
         {
             username = "  " + account.Username + "  ",
@@ -66,6 +66,9 @@ public sealed class AuthenticationEndpointTests(ProductsApiFixture fixture)
         {
             var user = await db.Users.SingleAsync(x => x.Id == profile.Id);
             Assert.Equal(UserRole.User, user.Role);
+            Assert.Equal(1, await db.Database.SqlQuery<int>($"""
+                SELECT "Role" AS "Value" FROM "Users" WHERE "Id" = {profile.Id}
+                """).SingleAsync());
             Assert.NotEqual(Password, user.PasswordHash);
             Assert.Equal(PasswordVerificationResult.Success, new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, Password));
         });
@@ -151,15 +154,16 @@ public sealed class AuthenticationEndpointTests(ProductsApiFixture fixture)
         using var firstClient = fixture.CreateClient();
         using var secondClient = fixture.CreateClient();
         var account = NewAccount();
+        var competingAccount = NewAccount() with { Email = account.Email.ToUpperInvariant() };
         var responses = await Task.WhenAll(
             firstClient.PostAsJsonAsync(SignupUrl, account),
-            secondClient.PostAsJsonAsync(SignupUrl, NewAccount() with { Email = account.Email.ToUpperInvariant() }));
+            secondClient.PostAsJsonAsync(SignupUrl, competingAccount));
         try
         {
             Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
             Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
             await fixture.WithDbContextAsync(async db => Assert.Equal(1,
-                await db.Users.CountAsync(x => EF.Property<string>(x, "NormalizedEmail") == account.Email)));
+                await db.Users.CountAsync(x => x.Username == account.Username || x.Username == competingAccount.Username)));
         }
         finally
         {

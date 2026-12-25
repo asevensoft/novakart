@@ -113,7 +113,7 @@ Example request:
 
 [SigninHandler.Handle](../../api/NovaKart.Application/Features/Authentication/Signin/SigninHandler.cs) performs the following steps:
 
-1. Look up the account through `IUserRepository.GetByEmailAsync`. The repository compares the normalized email to the lowercase submitted email.
+1. Look up the account through `IUserRepository.GetByEmailAsync`. PostgreSQL trims spaces and lowercases both the stored email and the submitted email before comparing them.
 2. For a missing account, perform password-hashing work and return the generic `Auth.InvalidCredentials` error. This avoids a simple immediate-return path for unknown accounts; it is not a guarantee of identical request timings.
 3. For an existing account, verify the submitted password through `IPasswordService.Verify`. A failed verification returns the same `401` message: `Invalid email or password.`
 4. If the framework reports `SuccessRehashNeeded`, compute a new hash and save it before issuing the token. This supports upgrading older ASP.NET Core Identity hashes on successful signin.
@@ -209,29 +209,23 @@ Bearer authentication validates the token. The `User` policy then checks authent
 
 ## Database changes and migrations
 
-### Customer becomes User
+### Numeric role storage
 
-[UserRole](../../api/NovaKart.Domain/Enums/UserRole.cs) now declares `User = 0` and `Admin = 1`, preserving the existing numeric values. [UserConfiguration](../../api/NovaKart.Infraestructure/Configurations/UserConfiguration.cs) continues to store role names as strings.
+[UserRole](../../api/NovaKart.Domain/Enums/UserRole.cs) declares `Admin = 0` and `User = 1`. PostgreSQL stores these values in the integer `Users.Role` column. The `CK_Users_Role` check constraint permits only `0` and `1`. Auth responses and JWTs use the lowercase role names `admin` and `user`.
 
-[RenameCustomerRoleToUser](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224000100_RenameCustomerRoleToUser.cs) updates `Customer` strings to `User`. Its `Down` method converts `User` back to `Customer`. It does not replace user records or alter their IDs and relationships. The [seed script](../../api/NovaKart.Infraestructure/SeedData/seed.sql) was updated to use `User` as well; administrator seed roles remain `Admin`.
+The historical rename updates `Customer` strings to `User`. The integer migration maps `Admin` to `0` and `User` or `Customer` to `1` while preserving account IDs and relationships. Unsupported role names stop the integer migration so they can be corrected before retrying. Rolling back the integer migration restores the text labels `Admin` and `User`. The seed script uses integer roles. [StoreUserRoleAsInteger](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261225051845_StoreUserRoleAsInteger.cs)
 
 ### Case-insensitive email uniqueness
 
-[UserConfiguration](../../api/NovaKart.Infraestructure/Configurations/UserConfiguration.cs) adds an EF shadow property named `NormalizedEmail`. PostgreSQL calculates its stored value with `lower(btrim("Email"))`; the domain entity does not need another public property for that computed value.
+The email migration checks for existing case and whitespace collisions. It then replaces the original exact-email index with a unique expression index, `IX_Users_Email_CaseInsensitive`, on `lower(btrim("Email"))`. The migration preserves the stored emails, and rollback restores the exact-email index `IX_Users_Email`. [AddCaseInsensitiveUserEmailIndex](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddCaseInsensitiveUserEmailIndex.cs)
 
-[AddNormalizedUserEmail](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.cs) first checks for existing normalized-email duplicates. If it finds any, it raises an actionable error before adding the new index. It does not merge or delete accounts.
-
-For a valid dataset, the migration replaces the original exact-email unique index with the computed column and unique `IX_Users_NormalizedEmail` index. Its rollback removes that column/index and restores `IX_Users_Email`.
-
-[UsersRepository.GetByEmailAsync](../../api/NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs) queries the shadow property using a lowercase lookup value. The same database normalization underpins duplicate prevention, including concurrent signup requests.
-
-The [generated migration designer](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.Designer.cs) records the migration's target EF model; the [model snapshot](../../api/NovaKart.Infraestructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs) records the current model for future migration generation. They are EF metadata, not separate request-handling logic.
+Signin applies the same expression in a parameterized query on `Email`. PostgreSQL enforces uniqueness during concurrent signups, and the repository translates index violations into signup conflicts. [UsersRepository](../../api/NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs)
 
 ### Applying and reversing migrations
 
 Apply pending migrations before serving the new application version. The existing startup switch `Database__ApplyMigrationsOnStartup=true` is handled by [Program.cs](../../api/NovaKart.WebApi/Program.cs); a migration failure stops startup. A deliberate deployment migration step can also be used.
 
-Resolve reported email collisions before retrying the normalized-email migration. For rollback, coordinate database migration rollback with the corresponding application version because the role names differ. See the [quickstart's database upgrade notes](../../api/README.md#database-upgrade) for the operational context.
+Resolve reported email collisions before retrying the email index migration. Coordinate database rollback with the corresponding application version because the role column changes type. [Deployment guide](../DEPLOYMENT.md#7-migrations-diagnosis-rollback-and-retirement)
 
 ## HTTP errors and OpenAPI
 
@@ -369,30 +363,31 @@ The following index covers every backend file changed by the four implementation
 
 ### Domain contracts
 
-| File                                                                                                                               | Responsibility                                            |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [NovaKart.Domain/Enums/UserRole.cs](../../api/NovaKart.Domain/Enums/UserRole.cs)                                                   | Renames Customer to User while preserving numeric values. |
-| [NovaKart.Domain/Interfaces/Repositories/IUserRepository.cs](../../api/NovaKart.Domain/Interfaces/Repositories/IUserRepository.cs) | Defines account lookups, insertion, and saving changes.   |
+| File                                                                                                                               | Responsibility                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [NovaKart.Domain/Enums/UserRole.cs](../../api/NovaKart.Domain/Enums/UserRole.cs)                                                   | Defines Admin as 0 and User as 1.                       |
+| [NovaKart.Domain/Interfaces/Repositories/IUserRepository.cs](../../api/NovaKart.Domain/Interfaces/Repositories/IUserRepository.cs) | Defines account lookups, insertion, and saving changes. |
 
 ### Infrastructure and database
 
-| File                                                                                                                                                                                               | Responsibility                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [NovaKart.Infraestructure/Authentication/PasswordService.cs](../../api/NovaKart.Infraestructure/Authentication/PasswordService.cs)                                                                 | Adapts ASP.NET Core PasswordHasher to IPasswordService.                          |
-| [NovaKart.Infraestructure/Configurations/UserConfiguration.cs](../../api/NovaKart.Infraestructure/Configurations/UserConfiguration.cs)                                                             | Configures the computed normalized email and unique index.                       |
-| [NovaKart.Infraestructure/DependencyInjection.cs](../../api/NovaKart.Infraestructure/DependencyInjection.cs)                                                                                       | Registers the repository, hasher, password adapter, and UTC clock.               |
-| [NovaKart.Infraestructure/NovaKart.Infraestructure.csproj](../../api/NovaKart.Infraestructure/NovaKart.Infraestructure.csproj)                                                                     | References the ASP.NET Core shared framework for password hashing.               |
-| [NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs](../../api/NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs)                                             | Implements account lookup, persistence, and recognized unique-conflict handling. |
-| [NovaKart.Infraestructure/Persistence/Migrations/20261224000100_RenameCustomerRoleToUser.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224000100_RenameCustomerRoleToUser.cs) | Reversibly updates persisted role names.                                         |
-| [NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.cs)     | Checks email collisions and installs the normalized-email unique index.          |
-| [NovaKart.Infraestructure/SeedData/seed.sql](../../api/NovaKart.Infraestructure/SeedData/seed.sql)                                                                                                 | Updates seeded customer roles to User.                                           |
+| File                                                                                                                                                                                                               | Responsibility                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [NovaKart.Infraestructure/Authentication/PasswordService.cs](../../api/NovaKart.Infraestructure/Authentication/PasswordService.cs)                                                                                 | Adapts ASP.NET Core PasswordHasher to IPasswordService.                          |
+| [NovaKart.Infraestructure/Configurations/UserConfiguration.cs](../../api/NovaKart.Infraestructure/Configurations/UserConfiguration.cs)                                                                             | Configures the computed normalized email and unique index.                       |
+| [NovaKart.Infraestructure/DependencyInjection.cs](../../api/NovaKart.Infraestructure/DependencyInjection.cs)                                                                                                       | Registers the repository, hasher, password adapter, and UTC clock.               |
+| [NovaKart.Infraestructure/NovaKart.Infraestructure.csproj](../../api/NovaKart.Infraestructure/NovaKart.Infraestructure.csproj)                                                                                     | References the ASP.NET Core shared framework for password hashing.               |
+| [NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs](../../api/NovaKart.Infraestructure/Persistence/Repositories/UsersRepository.cs)                                                             | Implements account lookup, persistence, and recognized unique-conflict handling. |
+| [NovaKart.Infraestructure/Persistence/Migrations/20261224000100_RenameCustomerRoleToUser.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224000100_RenameCustomerRoleToUser.cs)                 | Reversibly updates persisted role names.                                         |
+| [NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddCaseInsensitiveUserEmailIndex.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddCaseInsensitiveUserEmailIndex.cs) | Checks email collisions and creates the unique expression index.                 |
+| [20261225051845_StoreUserRoleAsInteger.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261225051845_StoreUserRoleAsInteger.cs)                                                                     | Converts stored role labels to integers and constrains valid values.             |
+| [NovaKart.Infraestructure/SeedData/seed.sql](../../api/NovaKart.Infraestructure/SeedData/seed.sql)                                                                                                                 | Seeds roles as integers.                                                         |
 
 ### Generated EF metadata
 
-| File                                                                                                                                                                                                             | Responsibility                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.Designer.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddNormalizedUserEmail.Designer.cs) | Generated target model associated with the normalized-email migration. |
-| [NovaKart.Infraestructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs)                           | Updated model snapshot used for future EF migration comparisons.       |
+| File                                                                                                                                                                                                                                 | Responsibility                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddCaseInsensitiveUserEmailIndex.Designer.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/20261224232228_AddCaseInsensitiveUserEmailIndex.Designer.cs) | Generated model for the email index migration.                   |
+| [NovaKart.Infraestructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs](../../api/NovaKart.Infraestructure/Persistence/Migrations/ApplicationDbContextModelSnapshot.cs)                                               | Updated model snapshot used for future EF migration comparisons. |
 
 ### Tests and test infrastructure
 

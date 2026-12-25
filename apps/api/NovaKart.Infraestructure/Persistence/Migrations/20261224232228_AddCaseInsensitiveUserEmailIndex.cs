@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace NovaKart.Infraestructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class AddNormalizedUserEmail : Migration
+    public partial class AddCaseInsensitiveUserEmailIndex : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,42 +22,27 @@ namespace NovaKart.Infraestructure.Persistence.Migrations
                 END $$;
                 """);
 
+            migrationBuilder.Sql("""
+                CREATE UNIQUE INDEX "IX_Users_Email_CaseInsensitive" ON "Users" (lower(btrim("Email")));
+                """);
+
             migrationBuilder.DropIndex(
                 name: "IX_Users_Email",
                 table: "Users");
-
-            migrationBuilder.AddColumn<string>(
-                name: "NormalizedEmail",
-                table: "Users",
-                type: "character varying(256)",
-                maxLength: 256,
-                nullable: true,
-                computedColumnSql: "lower(btrim(\"Email\"))",
-                stored: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Users_NormalizedEmail",
-                table: "Users",
-                column: "NormalizedEmail",
-                unique: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Users_NormalizedEmail",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "NormalizedEmail",
-                table: "Users");
-
             migrationBuilder.CreateIndex(
                 name: "IX_Users_Email",
                 table: "Users",
                 column: "Email",
                 unique: true);
+
+            migrationBuilder.DropIndex(
+                name: "IX_Users_Email_CaseInsensitive",
+                table: "Users");
         }
     }
 }
