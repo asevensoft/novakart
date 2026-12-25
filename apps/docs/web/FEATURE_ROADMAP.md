@@ -2,9 +2,9 @@
 
 Vertical delivery plan for the Novakart storefront. **Read [`WEB_ARCHITECTURE.md`](./WEB_ARCHITECTURE.md) first** — it is normative and this document never overrides it.
 
-| Document | Answers | Changes when |
-|---|---|---|
-| `WEB_ARCHITECTURE.md` | **How** we build: layers, conventions, rules | A convention is proven wrong |
+| Document                    | Answers                                               | Changes when                           |
+| --------------------------- | ----------------------------------------------------- | -------------------------------------- |
+| `WEB_ARCHITECTURE.md`       | **How** we build: layers, conventions, rules          | A convention is proven wrong           |
 | `FEATURE_ROADMAP.md` (this) | **What** we build, in what order, and where it stands | A slice is delivered, or scope changes |
 
 ---
@@ -53,7 +53,7 @@ Seven commits of infrastructure. At the end of them:
 
 Every layer had a foundation. No layer had a consumer. That is the failure mode this document exists to prevent: **code that accumulates without integrating**.
 
-The architecture was never the problem — it is good and it stays. The *sequencing* was the problem.
+The architecture was never the problem — it is good and it stays. The _sequencing_ was the problem.
 
 ---
 
@@ -62,7 +62,7 @@ The architecture was never the problem — it is good and it stays. The *sequenc
 A vertical slice is **one user-visible capability, working end to end, through every layer it touches**.
 
 > **A slice is not permission to skip layers.**
-> It is permission to build only the *part of each layer* that this capability needs.
+> It is permission to build only the _part of each layer_ that this capability needs.
 
 Concretely, "list products in a category" is one slice. Delivering it means:
 
@@ -83,13 +83,13 @@ It touches **eight layers** — exactly as [§6](./WEB_ARCHITECTURE.md#6-the-req
 
 ### What changes, and what does not
 
-| Unchanged | Changed |
-|---|---|
-| The layer order in [§6](./WEB_ARCHITECTURE.md#6-the-request-lifecycle) | When each layer gets built |
-| The 10 golden rules in [§1](./WEB_ARCHITECTURE.md#1-golden-rules) | Nothing |
-| The directory contract in [§5](./WEB_ARCHITECTURE.md#5-directory-structure) / [§22](./WEB_ARCHITECTURE.md#22-naming-and-code-conventions) | Nothing |
-| The scaffold recipe in [§24](./WEB_ARCHITECTURE.md#24-recipe-scaffold-a-new-module) | Applied per-slice instead of all at once |
-| The definition of done in [§25](./WEB_ARCHITECTURE.md#25-definition-of-done) | Nothing — it now gates each slice |
+| Unchanged                                                                                                                                 | Changed                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| The layer order in [§6](./WEB_ARCHITECTURE.md#6-the-request-lifecycle)                                                                    | When each layer gets built               |
+| The 10 golden rules in [§1](./WEB_ARCHITECTURE.md#1-golden-rules)                                                                         | Nothing                                  |
+| The directory contract in [§5](./WEB_ARCHITECTURE.md#5-directory-structure) / [§22](./WEB_ARCHITECTURE.md#22-naming-and-code-conventions) | Nothing                                  |
+| The scaffold recipe in [§24](./WEB_ARCHITECTURE.md#24-recipe-scaffold-a-new-module)                                                       | Applied per-slice instead of all at once |
+| The definition of done in [§25](./WEB_ARCHITECTURE.md#25-definition-of-done)                                                              | Nothing — it now gates each slice        |
 
 The recipe in §24 still runs top to bottom. It just runs **narrow**: for one capability, not for a whole domain up front.
 
@@ -100,16 +100,19 @@ The recipe in §24 still runs top to bottom. It just runs **narrow**: for one ca
 **No slice merges until every applicable line is true.** This is [§25](./WEB_ARCHITECTURE.md#25-definition-of-done) restated as a per-slice gate, plus the two lines that specifically prevent the horizontal failure.
 
 **Integration — the two that are new**
+
 - [ ] Every file added is reachable from a route a user can open. No orphan modules.
 - [ ] Every catalog key added (`api-routes`, `cache-tags`, `client-routes`) has a caller **in this same slice**.
 
 **Correctness**
+
 - [ ] `pnpm -r check-types` and `pnpm -r lint` pass with zero warnings.
 - [ ] `node apps/web/scripts/check-messages.mjs` passes.
 - [ ] Loading, empty, and error states are implemented — not just the happy path.
 - [ ] New logic touching money, cart, or checkout has tests.
 
 **Architecture**
+
 - [ ] Client boundary is as deep as possible; no unnecessary `"use client"`.
 - [ ] Every new Server Action validates input **and** checks authorization.
 - [ ] Every mutation invalidates the right cache tags.
@@ -118,12 +121,14 @@ The recipe in §24 still runs top to bottom. It just runs **narrow**: for one ca
 - [ ] Folder and file naming follow [§22](./WEB_ARCHITECTURE.md#22-naming-and-code-conventions) exactly.
 
 **Commerce**
-- [ ] All amounts are integer minor units with an explicit currency.
+
+- [ ] Amounts are displayed as the API returns them; the web computes no totals.
 - [ ] No price, discount, or stock value is trusted from the client.
 - [ ] Personalized routes are `force-dynamic` and not cached.
 - [ ] Money-affecting operations are idempotent where retries are possible.
 
 **Front of house**
+
 - [ ] Public routes export real `generateMetadata`.
 - [ ] Images have explicit dimensions and meaningful `alt`.
 - [ ] All user-facing strings come from message files, in **all** locales.
@@ -147,12 +152,12 @@ Done when   The acceptance statement. Observable, not "code written".
 
 **Status legend**
 
-| | Meaning |
-|---|---|
-| ✅ | Done — meets the slice contract |
-| 🟡 | Partial — exists but does not meet the contract (the gap is named) |
-| ⬜ | Not started |
-| 🔒 | Blocked by an unfinished dependency |
+|     | Meaning                                                            |
+| --- | ------------------------------------------------------------------ |
+| ✅  | Done — meets the slice contract                                    |
+| 🟡  | Partial — exists but does not meet the contract (the gap is named) |
+| ⬜  | Not started                                                        |
+| 🔒  | Blocked by an unfinished dependency                                |
 
 **Phases are ordered by dependency, not by importance.** Inside a phase, slices can often go in parallel.
 
@@ -162,40 +167,40 @@ Done when   The acceptance statement. Observable, not "code written".
 
 ### Built and meeting the contract
 
-| Area | Detail |
-|---|---|
-| Data contracts | `Result<T>`, `Paginated<T>`, `SearchParams`, `Money` |
-| Retry policy | `RETRY`, disjoint `TERMINAL_STATUSES` / `RETRYABLE_STATUSES` |
-| i18n | `routing.ts`, `navigation.ts`, `request.ts`, locale cookie, message-drift check in CI |
-| Global boundaries | `app/global-error.tsx`, `app/global-not-found.tsx` |
-| Shared states | `components/common/{empty-state,error-state,page-header}.tsx` |
-| Design system | `@repo/components` with ~43 shadcn primitives, `transpilePackages`, `@source` wiring |
-| Design tokens | Novakart palette mapped onto shadcn semantic tokens, light + dark |
-| Storefront chrome | Header (topbar, search, cart, account) and footer, presentational |
-| Home page | Carousel + product grid, rendering, screenshot-verified in both themes |
+| Area              | Detail                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| Data contracts    | `Result<T>`, `ApiError`, `ProblemDetails`; endpoint types mirror the API DTOs         |
+| Retry policy      | `RETRY`, disjoint `TERMINAL_STATUSES` / `RETRYABLE_STATUSES`                          |
+| i18n              | `routing.ts`, `navigation.ts`, `request.ts`, locale cookie, message-drift check in CI |
+| Global boundaries | `app/global-error.tsx`, `app/global-not-found.tsx`                                    |
+| Shared states     | `components/common/{empty-state,error-state,page-header}.tsx`                         |
+| Design system     | `@repo/components` with ~43 shadcn primitives, `transpilePackages`, `@source` wiring  |
+| Design tokens     | Novakart palette mapped onto shadcn semantic tokens, light + dark                     |
+| Storefront chrome | Header (topbar, search, cart, account) and footer, presentational                     |
+| Home page         | Carousel + product grid, rendering, screenshot-verified in both themes                |
 
 ### Built but incomplete against the architecture
 
-| Area | Gap | Ref |
-|---|---|---|
-| `config/api/http-fetcher.ts` | Does not inject `Authorization`; no `skipAuth` option | §11.2 |
-| `config/api/errors.ts` | `translateApiError` is missing | §11.7 |
-| `proxy.ts` | Bare `next-intl` middleware, not the composable pipeline; no auth interceptor | §9 |
-| `auth.ts` | `providers: []`; no session type augmentation, no refresh | §10 |
-| `routes/api-routes.ts` | Only `products` and `categories`; no `bySlug` | §11.3 |
-| `routes/cache-tags.ts` | Only `products` and `categories` | §11.3 |
-| `routes/client-routes.ts` | Storefront only; no admin, no auth routes | §11.3 |
-| `lib/utils/money.ts` | Hand-rolled `Intl.NumberFormat`; §8 and §16.1 require the `useFormatter`-based `<Money>` component | §8, §16.1 |
+| Area                         | Gap                                                                                                | Ref       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | --------- |
+| `config/api/http-fetcher.ts` | Does not inject `Authorization`; no `skipAuth` option                                              | §11.2     |
+| `config/api/errors.ts`       | `translateApiError` is missing                                                                     | §11.7     |
+| `proxy.ts`                   | Bare `next-intl` middleware, not the composable pipeline; no auth interceptor                      | §9        |
+| `auth.ts`                    | `providers: []`; no session type augmentation, no refresh                                          | §10       |
+| `routes/api-routes.ts`       | Only `products` and `categories`; no `bySlug`                                                      | §11.3     |
+| `routes/cache-tags.ts`       | Only `products` and `categories`                                                                   | §11.3     |
+| `routes/client-routes.ts`    | Storefront only; no admin, no auth routes                                                          | §11.3     |
+| `lib/utils/money.ts`         | Hand-rolled `Intl.NumberFormat`; §8 and §16.1 require the `useFormatter`-based `<Money>` component | §8, §16.1 |
 
 ### Built outside the architecture — introduced during the home page work
 
-| What | Where it is | Where it belongs | Ref |
-|---|---|---|---|
-| `product-card.tsx`, `product-grid.tsx` | `components/storefront/` | `modules/products/components/` | §5, §15 |
-| `promo-carousel.tsx` | `components/storefront/` | `modules/promotions/components/` | §5 |
-| `section-heading.tsx` | `components/storefront/` | `components/common/` | §5 |
-| `home.ts` mock data | `lib/mock/` | Deleted when F1.2 lands | §5 |
-| `home` message namespace | `messages/*.json` | Namespaces match module names | §8 |
+| What                                   | Where it is              | Where it belongs                 | Ref     |
+| -------------------------------------- | ------------------------ | -------------------------------- | ------- |
+| `product-card.tsx`, `product-grid.tsx` | `components/storefront/` | `modules/products/components/`   | §5, §15 |
+| `promo-carousel.tsx`                   | `components/storefront/` | `modules/promotions/components/` | §5      |
+| `section-heading.tsx`                  | `components/storefront/` | `components/common/`             | §5      |
+| `home.ts` mock data                    | `lib/mock/`              | Deleted when F1.2 lands          | §5      |
+| `home` message namespace               | `messages/*.json`        | Namespaces match module names    | §8      |
 
 `components/storefront/` and `lib/mock/` are **not folders the architecture defines**. Fixing this is [F0.1](#f01--realign-the-home-page-into-the-architecture-), and it is the first slice.
 
@@ -215,12 +220,12 @@ These are not features. They are the price of the horizontal phase, paid once. K
 
 ### F0.1 — Realign the home page into the architecture ✅
 
-| | |
-|---|---|
-| **Goal** | The home page renders identically, from paths the architecture defines. |
-| **Depends** | — |
-| **Layers** | modules → components → i18n |
-| **Arch** | §5, §15, §22, §8 |
+|             |                                                                         |
+| ----------- | ----------------------------------------------------------------------- |
+| **Goal**    | The home page renders identically, from paths the architecture defines. |
+| **Depends** | —                                                                       |
+| **Layers**  | modules → components → i18n                                             |
+| **Arch**    | §5, §15, §22, §8                                                        |
 
 Steps:
 
@@ -240,16 +245,16 @@ Steps:
 
 ### F0.2 — The money render boundary ✅
 
-| | |
-|---|---|
-| **Goal** | Every price in the app renders through one locale-aware component. |
-| **Depends** | — |
-| **Arch** | §8, §16.1, §22 |
+|             |                                                                    |
+| ----------- | ------------------------------------------------------------------ |
+| **Goal**    | Every price in the app renders through one locale-aware component. |
+| **Depends** | —                                                                  |
+| **Arch**    | §8, §16.1, §22                                                     |
 
 - Add `<Money value={money} />` to `components/common/money.tsx`, built on `useFormatter()` from next-intl.
 - Replace `formatMoney` usage in the product card.
 - Keep `toMinorUnits` / `fromMinorUnits` in `lib/utils/money.ts` — those are pure arithmetic and belong there.
-- Delete `formatMoney`: §8 says *never hand-roll*, and two formatters is anti-pattern #6.
+- Delete `formatMoney`: §8 says _never hand-roll_, and two formatters is anti-pattern #6.
 
 **Done when** no component calls `Intl.NumberFormat` directly, and prices render correctly in both locales (`$38.00` / `38,00 US$`).
 
@@ -257,11 +262,11 @@ Steps:
 
 ### F0.3 — API error translation ✅
 
-| | |
-|---|---|
-| **Goal** | A backend error code becomes a translated message, once, in one place. |
-| **Depends** | — |
-| **Arch** | §11.7 |
+|             |                                                                        |
+| ----------- | ---------------------------------------------------------------------- |
+| **Goal**    | A backend error code becomes a translated message, once, in one place. |
+| **Depends** | —                                                                      |
+| **Arch**    | §11.7                                                                  |
 
 - Implement `translateApiError(t, error)` in `config/api/errors.ts`.
 - Add **exactly two** thin adapters: one for Server Components (`getTranslations`), one for Client Components (`useTranslations` + toast).
@@ -273,11 +278,11 @@ Steps:
 
 ### F0.4 — Auth-aware fetcher ✅
 
-| | |
-|---|---|
-| **Goal** | Server-side requests carry the session token without any call site thinking about it. |
-| **Depends** | — |
-| **Arch** | §11.2 |
+|             |                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------- |
+| **Goal**    | Server-side requests carry the session token without any call site thinking about it. |
+| **Depends** | —                                                                                     |
+| **Arch**    | §11.2                                                                                 |
 
 - Add the `Authorization: Bearer` header from the session, and a `skipAuth` option for public catalog reads.
 - Keep `import "server-only"`.
@@ -291,11 +296,11 @@ Steps:
 
 ### F0.5 — Interceptor pipeline ✅
 
-| | |
-|---|---|
-| **Goal** | `proxy.ts` composes independent concerns instead of being one library's middleware. |
-| **Depends** | — |
-| **Arch** | §9 |
+|             |                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------- |
+| **Goal**    | `proxy.ts` composes independent concerns instead of being one library's middleware. |
+| **Depends** | —                                                                                   |
+| **Arch**    | §9                                                                                  |
 
 - Add `config/middleware/pipeline.ts` with `InterceptorPipeline`.
 - Move the current next-intl middleware into `config/middleware/intl.ts`.
@@ -309,11 +314,11 @@ Steps:
 
 ### F0.6 — Route-group error boundaries ✅
 
-| | |
-|---|---|
-| **Goal** | A failure inside the storefront shows a recoverable UI, not a blank page. |
-| **Depends** | F0.3 |
-| **Arch** | §7 |
+|             |                                                                           |
+| ----------- | ------------------------------------------------------------------------- |
+| **Goal**    | A failure inside the storefront shows a recoverable UI, not a blank page. |
+| **Depends** | F0.3                                                                      |
+| **Arch**    | §7                                                                        |
 
 - `(storefront)/error.tsx` and `(storefront)/not-found.tsx`.
 - **Do not add `forbidden.tsx` yet.** Nothing calls `forbidden()` until Phase 3, and an untriggered boundary is anti-pattern #14. Add it in F3.4, in the same slice as its trigger.
@@ -324,11 +329,11 @@ Steps:
 
 ### F0.7 — Theme toggle ✅
 
-| | |
-|---|---|
-| **Goal** | The header's theme button actually switches the theme. |
-| **Depends** | — |
-| **Arch** | §13 Tier 6, §2 |
+|             |                                                        |
+| ----------- | ------------------------------------------------------ |
+| **Goal**    | The header's theme button actually switches the theme. |
+| **Depends** | —                                                      |
+| **Arch**    | §13 Tier 6, §2                                         |
 
 - `next-themes` provider with `attribute="class"` — the CSS uses `@custom-variant dark (&:is(.dark *))`.
 - `suppressHydrationWarning` on `<html>`.
@@ -350,17 +355,17 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.1 — Product domain foundation ✅
 
-| | |
-|---|---|
-| **Goal** | One product's data can be fetched from the real API and rendered. |
-| **Depends** | F0.1, F0.4 |
-| **Module** | `modules/products` |
-| **Layers** | types → routes → tags → queries |
-| **Arch** | §24 steps 1–2, §11.3, §11.4 |
+|             |                                                                   |
+| ----------- | ----------------------------------------------------------------- |
+| **Goal**    | One product's data can be fetched from the real API and rendered. |
+| **Depends** | F0.1, F0.4                                                        |
+| **Module**  | `modules/products`                                                |
+| **Layers**  | types → routes → tags → queries                                   |
+| **Arch**    | §24 steps 1–2, §11.3, §11.4                                       |
 
 - `modules/products/types/product.ts` — the entity and its DTOs, matching the .NET API contract.
 - Extend `api-routes.ts` with `products.bySlug`; extend `cache-tags.ts` with `products.bySlug`.
-- `modules/products/queries/get-products.ts` — `import "server-only"`, tagged, returns `Result<Paginated<Product>>`.
+- `modules/products/queries/get-products.ts` — `import "server-only"`, tagged, returns `Result<GetProductsResponse>`.
 
 **Done when** a query returns real data from the API, tagged. Verify with a temporary render, then fold that render into F1.2.
 
@@ -370,12 +375,12 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.2 — Home page on real data ✅
 
-| | |
-|---|---|
-| **Goal** | The home page shows real featured products from the API. |
-| **Depends** | F1.1 |
-| **Route** | `/[locale]` |
-| **Arch** | §4 (ISR, `revalidate = 300`), §11.4, §17 |
+|             |                                                          |
+| ----------- | -------------------------------------------------------- |
+| **Goal**    | The home page shows real featured products from the API. |
+| **Depends** | F1.1                                                     |
+| **Route**   | `/[locale]`                                              |
+| **Arch**    | §4 (ISR, `revalidate = 300`), §11.4, §17                 |
 
 - `modules/products/containers/featured-products-container.tsx` — fetches, handles `Result.error`, composes.
 - `page.tsx` stays ~10 lines and renders containers only.
@@ -390,13 +395,13 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.3 — Category listing page ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can browse all products in a category. |
-| **Depends** | F1.1 |
-| **Module** | `modules/categories`, `modules/products` |
-| **Route** | `/[locale]/c/[slug]` |
-| **Arch** | §4, §7, §16.3, §17 |
+|             |                                                  |
+| ----------- | ------------------------------------------------ |
+| **Goal**    | A visitor can browse all products in a category. |
+| **Depends** | F1.1                                             |
+| **Module**  | `modules/categories`, `modules/products`         |
+| **Route**   | `/[locale]/c/[slug]`                             |
+| **Arch**    | §4, §7, §16.3, §17                               |
 
 - `modules/categories/` — types, query, tags.
 - ISR + `generateStaticParams` for top categories.
@@ -409,12 +414,12 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.4 — Product detail page ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can see everything about one product. |
-| **Depends** | F1.1 |
-| **Route** | `/[locale]/p/[slug]` |
-| **Arch** | §4, §16.3, §17 |
+|             |                                                 |
+| ----------- | ----------------------------------------------- |
+| **Goal**    | A visitor can see everything about one product. |
+| **Depends** | F1.1                                            |
+| **Route**   | `/[locale]/p/[slug]`                            |
+| **Arch**    | §4, §16.3, §17                                  |
 
 - Gallery, description, price via `<Money>`, variant selector (presentational for now — add-to-cart is F2.2).
 - **Stock rendered from an uncached or short-TTL source** (§16.3). Do not bake availability into the ISR page.
@@ -427,11 +432,11 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.5 — Catalog list controls ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can filter, sort and page through a category, and share that exact view as a URL. |
-| **Depends** | F1.3 |
-| **Arch** | §13 Tier 1, §14 (pagination rules), §16.3 |
+|             |                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| **Goal**    | A visitor can filter, sort and page through a category, and share that exact view as a URL. |
+| **Depends** | F1.3                                                                                        |
+| **Arch**    | §13 Tier 1, §14 (pagination rules), §16.3                                                   |
 
 - `nuqs` for URL state. Parameter names come from `lib/constants/query-params.ts` — `page`, `perPage`, `sort`, `q`. **No new vocabulary.**
 - **One** pagination component, in `components/common/`. Not one per section.
@@ -445,12 +450,12 @@ This is where the horizontal infrastructure finally gets its first real consumer
 
 ### F1.6 — Search ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can search and reach results from the header on any page. |
-| **Depends** | F1.5 |
-| **Route** | `/[locale]/search` |
-| **Arch** | §4 (dynamic), §13 Tier 1 |
+|             |                                                                     |
+| ----------- | ------------------------------------------------------------------- |
+| **Goal**    | A visitor can search and reach results from the header on any page. |
+| **Depends** | F1.5                                                                |
+| **Route**   | `/[locale]/search`                                                  |
+| **Arch**    | §4 (dynamic), §13 Tier 1                                            |
 
 Two stages, in order:
 
@@ -465,11 +470,11 @@ Two stages, in order:
 
 ### F1.7 — Category navigation ⬜
 
-| | |
-|---|---|
-| **Goal** | The "All categories" button opens the real category tree. |
-| **Depends** | F1.3 |
-| **Arch** | §11.4, §15 |
+|             |                                                           |
+| ----------- | --------------------------------------------------------- |
+| **Goal**    | The "All categories" button opens the real category tree. |
+| **Depends** | F1.3                                                      |
+| **Arch**    | §11.4, §15                                                |
 
 - Fetched server-side, cached with `CacheTags.categories.list`.
 - `dropdown-menu` on desktop, `sheet` on mobile (`use-mobile` already exists).
@@ -481,11 +486,11 @@ Two stages, in order:
 
 ### F1.8 — Catalog SEO surface ⬜
 
-| | |
-|---|---|
-| **Goal** | The catalog is fully indexable. |
-| **Depends** | F1.3, F1.4 |
-| **Arch** | §17 |
+|             |                                 |
+| ----------- | ------------------------------- |
+| **Goal**    | The catalog is fully indexable. |
+| **Depends** | F1.3, F1.4                      |
+| **Arch**    | §17                             |
 
 - `sitemap.ts` generated from the catalog, paginated if large.
 - `robots.ts` disallowing `/cart`, `/checkout`, `/account`, `/admin`, and faceted-filter URL space.
@@ -506,12 +511,12 @@ Two stages, in order:
 
 ### F2.1 — Server-owned cart session ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor has a cart, identified by an httpOnly cookie, created on demand. |
-| **Depends** | F0.4 |
-| **Module** | `modules/cart` |
-| **Arch** | §16.2, §13 (special) |
+|             |                                                                            |
+| ----------- | -------------------------------------------------------------------------- |
+| **Goal**    | A visitor has a cart, identified by an httpOnly cookie, created on demand. |
+| **Depends** | F0.4                                                                       |
+| **Module**  | `modules/cart`                                                             |
+| **Arch**    | §16.2, §13 (special)                                                       |
 
 - `getOrCreateCartId()` in `modules/cart/actions/cart-session.ts`, `import "server-only"`.
 - Cookie: `httpOnly`, `secure` in production, `sameSite: "lax"`, 30-day `maxAge`.
@@ -523,11 +528,11 @@ Two stages, in order:
 
 ### F2.2 — Add to cart ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can add a product from the detail page and see the header count change instantly. |
-| **Depends** | F2.1, F1.4 |
-| **Arch** | §16.2, §11.5, §1 rules 2/3 |
+|             |                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| **Goal**    | A visitor can add a product from the detail page and see the header count change instantly. |
+| **Depends** | F2.1, F1.4                                                                                  |
+| **Arch**    | §16.2, §11.5, §1 rules 2/3                                                                  |
 
 - Server Action with the five mandatory steps of [§11.5](./WEB_ARCHITECTURE.md#115-mutations--server-actions).
 - **The schema has no price field.** The backend resolves price and validates stock. Golden rule 3.
@@ -541,12 +546,12 @@ Two stages, in order:
 
 ### F2.3 — Cart page ⬜
 
-| | |
-|---|---|
-| **Goal** | A visitor can review the cart, change quantities, and remove lines. |
-| **Depends** | F2.2 |
-| **Route** | `/[locale]/cart` |
-| **Arch** | §16.2, §4, anti-pattern #20 |
+|             |                                                                     |
+| ----------- | ------------------------------------------------------------------- |
+| **Goal**    | A visitor can review the cart, change quantities, and remove lines. |
+| **Depends** | F2.2                                                                |
+| **Route**   | `/[locale]/cart`                                                    |
+| **Arch**    | §16.2, §4, anti-pattern #20                                         |
 
 - **`export const dynamic = "force-dynamic"`.** Caching this leaks another customer's cart — the most severe failure in §23.
 - Update-quantity and remove-line Server Actions, both optimistic.
@@ -559,11 +564,11 @@ Two stages, in order:
 
 ### F2.4 — Cart summary in the header ⬜
 
-| | |
-|---|---|
-| **Goal** | The badge shows the real count on every page; the mini-cart opens without navigating. |
-| **Depends** | F2.2 |
-| **Arch** | §4 (children-as-slot), §19 |
+|             |                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------- |
+| **Goal**    | The badge shows the real count on every page; the mini-cart opens without navigating. |
+| **Depends** | F2.2                                                                                  |
+| **Arch**    | §4 (children-as-slot), §19                                                            |
 
 - The count is read on the server. Do **not** convert the header to a Client Component for it — pass the server-rendered subtree as `children` (anti-pattern #1).
 - Mini-cart in a `sheet`.
@@ -580,11 +585,11 @@ Two stages, in order:
 
 ### F3.1 — Auth providers, session and refresh ⬜
 
-| | |
-|---|---|
-| **Goal** | A customer can sign in and the session stays valid without them noticing. |
-| **Depends** | — |
-| **Arch** | §10.2, §10.3, §2 |
+|             |                                                                           |
+| ----------- | ------------------------------------------------------------------------- |
+| **Goal**    | A customer can sign in and the session stays valid without them noticing. |
+| **Depends** | —                                                                         |
+| **Arch**    | §10.2, §10.3, §2                                                          |
 
 - `config/auth/` — options, callbacks, `types.d.ts` augmentation.
 - Session carries: tokens with UTC ISO expiry, minimal user, permissions. Nothing more — it travels in a cookie on every request.
@@ -598,12 +603,12 @@ Two stages, in order:
 
 ### F3.2 — Auth routes ⬜
 
-| | |
-|---|---|
-| **Goal** | A customer can register, sign in, sign out, and reset a password. |
-| **Depends** | F3.1 |
-| **Route** | `/[locale]/auth/*` — **outside** `(account)`, or the guard loops |
-| **Arch** | §7, §12 |
+|             |                                                                   |
+| ----------- | ----------------------------------------------------------------- |
+| **Goal**    | A customer can register, sign in, sign out, and reset a password. |
+| **Depends** | F3.1                                                              |
+| **Route**   | `/[locale]/auth/*` — **outside** `(account)`, or the guard loops  |
+| **Arch**    | §7, §12                                                           |
 
 - First use of the form stack: two schemas per entity, schemas as factories, one `useForm` per form, provider owns submit ([§12](./WEB_ARCHITECTURE.md#12-forms)).
 - `lib/schemas/` for reusable fragments (email, password).
@@ -614,11 +619,11 @@ Two stages, in order:
 
 ### F3.3 — Session guards ⬜
 
-| | |
-|---|---|
-| **Goal** | Protected sections are unreachable without a valid session. |
-| **Depends** | F3.1, F0.5 |
-| **Arch** | §9, §10.4 |
+|             |                                                             |
+| ----------- | ----------------------------------------------------------- |
+| **Goal**    | Protected sections are unreachable without a valid session. |
+| **Depends** | F3.1, F0.5                                                  |
+| **Arch**    | §9, §10.4                                                   |
 
 - Auth interceptor into the pipeline, **before** intl, excluding `/auth/*`.
 - **Fails closed.** Swallowing an exception here turns a crash into an open door (anti-pattern #18).
@@ -630,11 +635,11 @@ Two stages, in order:
 
 ### F3.4 — Permission predicate ⬜
 
-| | |
-|---|---|
-| **Goal** | One authorization check, used by every consumer. |
-| **Depends** | F3.1 |
-| **Arch** | §10.5, §7 |
+|             |                                                  |
+| ----------- | ------------------------------------------------ |
+| **Goal**    | One authorization check, used by every consumer. |
+| **Depends** | F3.1                                             |
+| **Arch**    | §10.5, §7                                        |
 
 - `lib/auth/permissions.ts` — pure `can()`, no React, no server APIs.
 - `usePermissions()` (client) and `requirePermission()` (server) both built on it. **Three copies drift into a security bug.**
@@ -647,11 +652,11 @@ Two stages, in order:
 
 ### F3.5 — Cart merge on login ⬜
 
-| | |
-|---|---|
-| **Goal** | A guest cart survives signing in. |
-| **Depends** | F2.1, F3.1 |
-| **Arch** | §16.2 |
+|             |                                   |
+| ----------- | --------------------------------- |
+| **Goal**    | A guest cart survives signing in. |
+| **Depends** | F2.1, F3.1                        |
+| **Arch**    | §16.2                             |
 
 - On successful sign-in, merge the guest cart into the persistent cart **server-side**, summing quantities and re-validating stock. Clear the guest cookie.
 
@@ -663,11 +668,11 @@ Two stages, in order:
 
 ### F3.6 — Account menu ⬜
 
-| | |
-|---|---|
-| **Goal** | The avatar reflects the real session. |
-| **Depends** | F3.1 |
-| **Arch** | §4 |
+|             |                                       |
+| ----------- | ------------------------------------- |
+| **Goal**    | The avatar reflects the real session. |
+| **Depends** | F3.1                                  |
+| **Arch**    | §4                                    |
 
 - Read the session with `auth()` on the server, not `useSession()` — less JS and no logged-out flash.
 - `dropdown-menu` for the account actions.
@@ -686,12 +691,12 @@ Two stages, in order:
 
 ### F4.1 — Checkout shell and steps ⬜
 
-| | |
-|---|---|
-| **Goal** | A customer moves through contact → shipping → payment with per-step validation. |
-| **Depends** | F2.3 |
-| **Route** | `/[locale]/checkout/*` — `force-dynamic` + `noindex` |
-| **Arch** | §12.5, §13 Tier 4/5, §16.4 |
+|             |                                                                                 |
+| ----------- | ------------------------------------------------------------------------------- |
+| **Goal**    | A customer moves through contact → shipping → payment with per-step validation. |
+| **Depends** | F2.3                                                                            |
+| **Route**   | `/[locale]/checkout/*` — `force-dynamic` + `noindex`                            |
+| **Arch**    | §12.5, §13 Tier 4/5, §16.4                                                      |
 
 - **One form state, several steps.** `form.trigger(stepFields[step])` per step — not one `useForm` per step.
 - Cross-navigation drafts in `sessionStorage`, keyed, cleared on success. Keys in `lib/constants/storage-keys.ts`. **Name the folder after the storage it actually uses** (anti-pattern #11).
@@ -702,10 +707,10 @@ Two stages, in order:
 
 ### F4.2 — Addresses ⬜ · F4.3 — Shipping methods ⬜
 
-| | |
-|---|---|
-| **Depends** | F4.1 |
-| **Arch** | §12.1, §16.4 |
+|             |              |
+| ----------- | ------------ |
+| **Depends** | F4.1         |
+| **Arch**    | §12.1, §16.4 |
 
 Address form with `.superRefine()` for conditional requirements (shipping vs pickup) rather than a wizard. Shipping options and cost resolved **server-side** from the address.
 
@@ -715,10 +720,10 @@ Address form with `.superRefine()` for conditional requirements (shipping vs pic
 
 ### F4.4 — Payment ⬜
 
-| | |
-|---|---|
-| **Depends** | F4.3 |
-| **Arch** | §16.4, §16.5 |
+|             |              |
+| ----------- | ------------ |
+| **Depends** | F4.3         |
+| **Arch**    | §16.4, §16.5 |
 
 - **Never store raw card data.** Provider-tokenized element or redirect. PCI scope is not acquired by accident.
 - Explicit UI for: declined, stock disappeared mid-checkout, address rejected, session expired — each with its own recovery path.
@@ -729,10 +734,10 @@ Address form with `.superRefine()` for conditional requirements (shipping vs pic
 
 ### F4.5 — Order placement ⬜
 
-| | |
-|---|---|
-| **Depends** | F4.4 |
-| **Arch** | §16.4, §16.6, §20 |
+|             |                   |
+| ----------- | ----------------- |
+| **Depends** | F4.4              |
+| **Arch**    | §16.4, §16.6, §20 |
 
 - **Client-generated idempotency key.** A retry with the same key returns the original order, never a second one.
 - Server re-validates **everything** at submit: availability, current prices, discount eligibility, shipping validity, address serviceability. Nothing carries over on trust.
@@ -745,11 +750,11 @@ Address form with `.superRefine()` for conditional requirements (shipping vs pic
 
 ### F4.6 — Payment webhook ⬜
 
-| | |
-|---|---|
-| **Depends** | F4.5 |
-| **Route** | `app/api/webhooks/payments/route.ts` |
-| **Arch** | §16.5, §11.6 |
+|             |                                      |
+| ----------- | ------------------------------------ |
+| **Depends** | F4.5                                 |
+| **Route**   | `app/api/webhooks/payments/route.ts` |
+| **Arch**    | §16.5, §11.6                         |
 
 - **The webhook is the source of truth for order state**, not the browser redirect.
 - Verify the signature **on the raw body, before parsing**.
@@ -762,12 +767,12 @@ Address form with `.superRefine()` for conditional requirements (shipping vs pic
 
 ### F4.7 — Order confirmation ⬜ · F4.8 — Guest checkout ⬜
 
-| | |
-|---|---|
-| **Depends** | F4.5 |
-| **Arch** | §16.4, §10.1 |
+|             |              |
+| ----------- | ------------ |
+| **Depends** | F4.5         |
+| **Arch**    | §16.4, §10.1 |
 
-Confirmation page reading verified server state — never an amount or status from a redirect parameter. **Guest checkout works**; account creation is offered *after* the order, never required before it.
+Confirmation page reading verified server state — never an amount or status from a redirect parameter. **Guest checkout works**; account creation is offered _after_ the order, never required before it.
 
 **Done when** a visitor completes a purchase having never signed in.
 
@@ -848,19 +853,24 @@ Each repeats the §24 recipe. Orders needs status transitions and refunds; disco
 Not last in importance — last in dependency. **Pull F7.1 and F7.4 forward** as soon as Phase 1 lands; both get harder the longer they wait.
 
 ### F7.1 — Testing harness ⬜
+
 **Arch** §20 · Vitest for pure logic and Server Actions; Testing Library for components; Playwright for browse → cart → checkout → confirmation, guest **and** authenticated.
 Minimum bar for any PR touching money, cart or checkout: unit tests for the calculation plus an E2E covering happy path and one failure path.
 
 ### F7.2 — Observability ⬜
+
 **Arch** §18 · Sentry per runtime (server, edge, browser). Report from **every** error boundary. `NEXT_PUBLIC_*` for the browser DSN — verify in a real build. Scrub PII in `beforeSend`. Instrument add-to-cart failures, checkout drop-off, payment errors.
 
 ### F7.3 — Environment validation ⬜
+
 **Arch** §21 · Validate required env vars at startup, fail fast naming the missing variable. `.env.example` documents every one.
 
 ### F7.4 — Performance budgets ⬜
+
 **Arch** §19 · LCP ≤ 2.5s, CLS ≤ 0.1, INP ≤ 200ms, first-load JS ≤ 130KB gzipped on storefront routes. Enforced in CI, failing on regression.
 
 ### F7.5 — Build and deploy ⬜
+
 **Arch** §21 · Multi-stage Docker with `turbo prune`, non-root user, `--frozen-lockfile`, health endpoint, tested rollback path.
 
 ---
