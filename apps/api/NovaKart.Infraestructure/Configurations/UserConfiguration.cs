@@ -24,12 +24,9 @@ namespace NovaKart.Infraestructure.Configurations
             builder.Property(u => u.Phone)
                 .HasMaxLength(20);
 
-            builder.Property(u => u.Role)
-                .HasConversion<string>()
-                .HasMaxLength(20);
+            builder.ToTable(table => table.HasCheckConstraint("CK_Users_Role", "\"Role\" IN (0, 1)"));
 
             builder.HasIndex(u => u.Username).IsUnique();
-            builder.HasIndex(u => u.Email).IsUnique();
         }
     }
 }

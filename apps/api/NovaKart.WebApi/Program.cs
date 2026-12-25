@@ -1,4 +1,6 @@
 using DotNetEnv;
+using NovaKart.WebApi.Authentication;
+using NovaKart.WebApi.Endpoints.v1.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using NovaKart.WebApi.Health;
@@ -19,7 +21,7 @@ if (builder.Environment.IsDevelopment())
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecurityTransformer>());
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("postgresql");
 
 builder.Services.AddProblemDetails();
@@ -27,6 +29,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddNovaKartAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -62,12 +65,16 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthChecks("/health");
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
 });
 app.MapProductsEndpoints();
+app.MapAuthenticationEndpoints();
 
 app.Run();
 
