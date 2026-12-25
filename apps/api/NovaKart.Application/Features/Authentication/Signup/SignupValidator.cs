@@ -8,7 +8,7 @@ public sealed class SignupValidator : AbstractValidator<SignupCommand>
     {
         RuleFor(x => x.Username).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
-        RuleFor(x => x.Password).NotEmpty().MinimumLength(12).MaximumLength(128);
+        RuleFor(x => x.Password).NotEmpty().MinimumLength(4).MaximumLength(128);
         RuleFor(x => x.Phone).MaximumLength(20);
     }
 }

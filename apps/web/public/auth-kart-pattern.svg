@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <defs>
+    <g id="kart">
+      <path d="M4 2h22l19 56h50l-4 10H37L18 12H0z"/>
+      <path fill-rule="evenodd" d="M34 11h77L95 54H49z M52 48l9-31h9l8 17 5-17h10l-9 31h-9l-8-17-5 17z"/>
+      <circle cx="47" cy="80" r="7"/>
+      <circle cx="84" cy="80" r="7"/>
+    </g>
+  </defs>
+  <use href="#kart" transform="translate(15 19.5) scale(.375) rotate(-12 56 44)"/>
+  <use href="#kart" transform="translate(87 91.5) scale(.375) rotate(-12 56 44)"/>
+</svg>

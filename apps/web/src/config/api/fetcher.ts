@@ -1,4 +1,6 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { getToken } from "next-auth/jwt";
 import { getLocale } from "next-intl/server";
 import { ok, fail, type Result } from "@/lib/types/result";
 import { RETRY, TERMINAL_STATUSES, RETRYABLE_STATUSES } from "./retry";
@@ -21,12 +23,35 @@ export async function fetcher<T>(
   headers.set("Content-Type", "application/json");
   headers.set("Accept-Language", await getLocale());
 
-  // TODO(F3.1): once the session carries accessToken, inject
-  // Authorization: Bearer here when !options.skipAuth.
+  if (!options.skipAuth) {
+    const cookieStore = await cookies();
+    const secure = process.env.NODE_ENV === "production";
+    const token = await getToken({
+      req: { headers: new Headers({ cookie: cookieStore.toString() }) },
+      secret: process.env.AUTH_SECRET,
+      secureCookie: secure,
+    });
+    if (
+      token &&
+      typeof token.accessToken === "string" &&
+      typeof token.expiresAt === "number" &&
+      Date.now() < token.expiresAt
+    )
+      headers.set("Authorization", `Bearer ${token.accessToken}`);
+  }
+  const { skipAuth: _skipAuth, ...requestOptions } = options;
+  void _skipAuth;
+  const canRetry = !options.method || options.method.toUpperCase() === "GET";
 
   for (let attempt = 0; attempt <= RETRY.maxAttempts; attempt++) {
     try {
-      const response = await fetch(url, { ...options, headers });
+      const response = await fetch(url, {
+        ...requestOptions,
+        headers,
+        ...(headers.has("Authorization")
+          ? { cache: "no-store" as const, next: undefined }
+          : {}),
+      });
 
       if (response.ok) {
         return ok((await response.json()) as T);
@@ -37,6 +62,7 @@ export async function fetcher<T>(
       }
 
       if (
+        canRetry &&
         attempt < RETRY.maxAttempts &&
         RETRYABLE_STATUSES.has(response.status)
       ) {
@@ -46,7 +72,7 @@ export async function fetcher<T>(
 
       return fail(await toApiError(response));
     } catch (cause) {
-      if (attempt >= RETRY.maxAttempts) {
+      if (!canRetry || attempt >= RETRY.maxAttempts) {
         return fail(toNetworkError(cause));
       }
       await sleep(RETRY.baseDelayMs * RETRY.multiplier ** attempt);

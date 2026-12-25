@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { LayoutGrid, Moon, Search, ShoppingCart, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Avatar, AvatarFallback } from "@repo/components/ui/avatar";
+import { useSession, signOut } from "next-auth/react";
+import { useLocale } from "next-intl";
+import { UserRound } from "lucide-react";
 import { Badge } from "@repo/components/ui/badge";
 import { Button } from "@repo/components/ui/button";
 import {
@@ -18,6 +20,9 @@ import { clientRoutes } from "@/routes/client-routes";
 
 export function StoreHeader() {
   const t = useTranslations("navigation");
+  const ta = useTranslations("auth");
+  const locale = useLocale();
+  const { data: session, status } = useSession();
   const tCommon = useTranslations("common");
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -33,7 +38,7 @@ export function StoreHeader() {
         >
           <span className="bg-card grid size-[34px] place-items-center rounded-[10px] p-[5px]">
             <Image
-              src="/novakart-logo.png"
+              src="/novakart-cart-sage.png"
               alt=""
               width={240}
               height={153}
@@ -93,11 +98,32 @@ export function StoreHeader() {
             )}
           </Button>
 
-          <Avatar className="size-[42px]">
-            <AvatarFallback className="bg-card text-primary text-xs font-semibold">
-              DP
-            </AvatarFallback>
-          </Avatar>
+          {status === "authenticated" ? (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="max-sm:hidden">{session.user?.name}</span>
+              <button
+                className="underline"
+                onClick={() => signOut({ callbackUrl: `/${locale}` })}
+              >
+                {ta("signOut")}
+              </button>
+            </div>
+          ) : status === "unauthenticated" ? (
+            <div className="flex items-center gap-2 text-sm">
+              <Link
+                href="/login"
+                aria-label={ta("signIn")}
+                className="bg-card text-foreground grid size-[42px] place-items-center rounded-full"
+              >
+                <UserRound className="size-[19px]" />
+              </Link>
+              <Link href="/signup" className="max-sm:hidden underline">
+                {ta("signUp")}
+              </Link>
+            </div>
+          ) : (
+            <span className="size-[42px]" aria-hidden="true" />
+          )}
         </div>
       </div>
     </header>

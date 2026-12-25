@@ -87,6 +87,16 @@ public sealed class AuthenticationEndpointTests(ProductsApiFixture fixture)
     }
 
     [Fact]
+    public async Task Signup_FourCharacterPassword_WithoutPhone_CanSignIn()
+    {
+        using var client = fixture.CreateClient();
+        var account = NewAccount() with { Phone = null, Password = "abcd" };
+        var profile = await SignupAsync(client, account);
+        Assert.Null(profile.Phone);
+        await SigninAsync(client, account);
+    }
+
+    [Fact]
     public async Task Signup_SamePassword_UsesDifferentSaltedHashes()
     {
         using var client = fixture.CreateClient();
@@ -118,7 +128,7 @@ public sealed class AuthenticationEndpointTests(ProductsApiFixture fixture)
         {
             "username" => account with { Username = "   " },
             "email" => account with { Email = "invalid-email" },
-            "password" => account with { Password = "short" },
+            "password" => account with { Password = "abc" },
             "phone" => account with { Phone = new string('1', 21) },
             "null-password" => account with { Password = null! },
             "null-email" => account with { Email = null! },
