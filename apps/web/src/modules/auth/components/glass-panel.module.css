@@ -1,0 +1,114 @@
+/* Synchronize all theme-sensitive surfaces with the artwork crossfade. */
+.screen,
+.screen * {
+  transition-property:
+    color, background-color, border-color, box-shadow, opacity !important;
+  transition-duration: 700ms !important;
+  transition-timing-function: ease-in-out !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .screen * {
+    transition-duration: 0s !important;
+  }
+}
+
+.pattern {
+  mask: url("/auth-kart-pattern.svg") center top /
+    clamp(83.2px, 8.667vw, 124.8px) auto repeat;
+}
+
+/* Keep the original 4:5 artwork aligned to the bottom at every panel size. */
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  container-type: size;
+}
+
+.glass {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - max(50cqw, 40cqh));
+  transform-origin: bottom;
+  background: linear-gradient(
+    90deg,
+    transparent 35.5%,
+    var(--shadow) 38.35%,
+    var(--edge) 38.5%,
+    var(--shadow) 38.8%,
+    var(--rim) 42.5%,
+    var(--seam) 42.7%,
+    var(--glow) 46.5%,
+    var(--glow) 62.5%,
+    var(--rim) 65.5%,
+    var(--edge) 65.7%,
+    var(--seam) 69.5%,
+    var(--glow) 71.5%
+  );
+  width: max(200cqw, 160cqh);
+  aspect-ratio: 8 / 5;
+  transform: skewX(26.565deg);
+}
+
+.glass::before,
+.glass::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 46%;
+  width: 16%;
+  background:
+    radial-gradient(ellipse 120% 23% at 75% 54%, #ceffe694, transparent),
+    radial-gradient(ellipse 100% 19% at 25% 30%, #b3ffdb91, transparent),
+    linear-gradient(
+      90deg,
+      #a1ffcf,
+      transparent 2%,
+      #01462980 4%,
+      transparent 10%,
+      transparent 96%,
+      #cbffe5
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #0d8956 0%,
+      #2fc97a 1.6%,
+      #40dc83 4.6%,
+      #89fac0 6.4%,
+      #3fd98b 7.1%,
+      #0d8956 8%
+    );
+  box-shadow: 0 0 24px #40dc834d;
+}
+
+.glass::after {
+  left: 71%;
+}
+
+.light {
+  --shadow: #deded6;
+  --edge: #fff;
+  --rim: #f7f7f2;
+  --seam: #bfc5b9;
+  --glow: #ddf8e7;
+  background: linear-gradient(105deg, #fff, #f1efee 55%, #d1dad2);
+}
+
+.dark {
+  --shadow: #202824;
+  --edge: #505952;
+  --rim: #1d2522;
+  --seam: #070f0b;
+  --glow: #124530;
+  background: linear-gradient(105deg, #0a100e, #121916 55%, #25382f);
+}
+
+@media (width < 40rem) {
+  .pattern {
+    mask-size: 62.4px auto;
+    mask-position: -7.6px top;
+  }
+}

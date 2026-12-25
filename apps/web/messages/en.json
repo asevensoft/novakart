@@ -53,5 +53,28 @@
     }
   },
   "validation": {},
-  "seo": {}
+  "seo": {},
+  "auth": {
+    "welcome": "Good to see you",
+    "intro": "Your favorite products, all in one place.",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "loginIntro": "Sign in to your account.",
+    "signupIntro": "Join NovaKart to get started.",
+    "registered": "Account created. You can now sign in.",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "password": "Password",
+    "passwordHint": "Use at least 4 characters.",
+    "credentials": "Email or password is incorrect.",
+    "conflict": "An account with these details already exists.",
+    "validation": "Please check your details and try again.",
+    "service": "We could not connect. Please try again.",
+    "sending": "Please wait…",
+    "newHere": "New to NovaKart?",
+    "alreadyAccount": "Already have an account?",
+    "signOut": "Sign out",
+    "backHome": "Back to home"
+  }
 }
