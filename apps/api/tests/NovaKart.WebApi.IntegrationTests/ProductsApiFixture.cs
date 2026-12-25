@@ -22,6 +22,13 @@ public sealed class ProductsApiFixture : IAsyncLifetime
 
     public HttpClient CreateClient() => _factory.CreateClient();
 
+    public async Task<Microsoft.OpenApi.OpenApiDocument> GetOpenApiDocumentAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var provider = scope.ServiceProvider.GetRequiredKeyedService<Microsoft.AspNetCore.OpenApi.IOpenApiDocumentProvider>("v1");
+        return await provider.GetOpenApiDocumentAsync();
+    }
+
     public async Task WithDbContextAsync(Func<ApplicationDbContext, Task> action)
     {
         using var scope = _factory.Services.CreateScope();
@@ -85,6 +92,10 @@ public sealed class ProductsApiFixture : IAsyncLifetime
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting("Jwt:Issuer", TestJwt.Issuer);
+            builder.UseSetting("Jwt:Audience", TestJwt.Audience);
+            builder.UseSetting("Jwt:PrivateKeyPem", TestJwt.PrivateKeyPem);
+            builder.UseSetting("Jwt:LifetimeMinutes", "15");
             builder.UseSetting("REDIS_CONNECTION_STRING", "localhost:6379,abortConnect=false");
             builder.UseSetting("Database:ApplyMigrationsOnStartup", _applyMigrations.ToString());
 
