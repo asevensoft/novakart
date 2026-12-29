@@ -1,4 +1,5 @@
-import { Heart, Package } from "lucide-react";
+import { Heart } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { AspectRatio } from "@repo/components/ui/aspect-ratio";
 import { Button } from "@repo/components/ui/button";
@@ -35,11 +36,15 @@ export function ProductCard({ product }: Props) {
         ratio={1}
         className={cn("overflow-hidden", tileClassFor(product.id))}
       >
-        {/* TODO(F1.x): render product.productImage with <Image> (the API exposes it now). */}
-        <Package
-          aria-hidden
-          strokeWidth={1.5}
-          className="text-foreground/30 absolute inset-0 m-auto size-[34%]"
+        <Image
+          src={product.productImage.url.replace(
+            "/upload/",
+            "/upload/f_auto,q_auto,w_640/",
+          )}
+          alt={product.productImage.altText}
+          fill
+          unoptimized
+          className="object-cover"
         />
 
         <Button
