@@ -2,6 +2,8 @@
 
 [Develop deployment setup and operations](apps/docs/DEPLOYMENT.md)
 
+[Backend entity class diagram](apps/docs/api/ENTITY_CLASS_DIAGRAM.md)
+
 # Turborepo starter
 
 This Turborepo starter is maintained by the Turborepo core team.
