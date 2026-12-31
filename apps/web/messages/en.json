@@ -18,7 +18,8 @@
     "cartWithCount": "Cart, {count} items",
     "searchPlaceholder": "Search for anything",
     "searchLabel": "Search products",
-    "toggleTheme": "Toggle dark mode"
+    "toggleTheme": "Toggle dark mode",
+    "searchHint": "Type something to search"
   },
   "promotions": {
     "label": "Announcements",

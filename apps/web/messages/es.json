@@ -18,7 +18,8 @@
     "cartWithCount": "Carrito, {count} artículos",
     "searchPlaceholder": "Busca lo que quieras",
     "searchLabel": "Buscar productos",
-    "toggleTheme": "Alternar modo oscuro"
+    "toggleTheme": "Alternar modo oscuro",
+    "searchHint": "Escribe algo para buscar"
   },
   "promotions": {
     "label": "Anuncios",
