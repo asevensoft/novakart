@@ -2,7 +2,13 @@
   "common": {
     "brand": "Novakart",
     "save": "Guardar",
-    "viewAll": "Ver todo"
+    "viewAll": "Ver todo",
+    "pagination": {
+      "label": "Paginación",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {total}"
+    }
   },
   "navigation": {
     "allCategories": "Todas las categorías",
