@@ -2,19 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { LayoutGrid, Moon, Search, ShoppingCart, Sun } from "lucide-react";
+import { LayoutGrid, Moon, ShoppingCart, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Avatar, AvatarFallback } from "@repo/components/ui/avatar";
 import { Badge } from "@repo/components/ui/badge";
 import { Button } from "@repo/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/components/ui/input-group";
 import { useTheme } from "@repo/components/lib/theme";
 import { Link } from "@/i18n/navigation";
 import { clientRoutes } from "@/routes/client-routes";
+import { SearchBar } from "@/components/layout/search-bar";
 
 export function StoreHeader() {
   const t = useTranslations("navigation");
@@ -26,7 +22,7 @@ export function StoreHeader() {
 
   return (
     <header className="bg-brand text-brand-foreground shadow-sm">
-      <div className="mx-auto flex max-w-[1280px] items-center gap-5 px-5 py-4">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
         <Link
           href={clientRoutes.storefront.home}
           className="flex shrink-0 items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"
@@ -52,17 +48,7 @@ export function StoreHeader() {
           <span className="max-sm:hidden">{t("allCategories")}</span>
         </Button>
 
-        <InputGroup className="bg-card h-[42px] max-w-[520px] flex-1 rounded-full border-transparent px-1 dark:bg-card">
-          <InputGroupAddon>
-            <Search className="text-muted-foreground" />
-          </InputGroupAddon>
-          <InputGroupInput
-            type="search"
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchLabel")}
-            className="text-foreground h-full"
-          />
-        </InputGroup>
+        <SearchBar className="max-w-[520px] flex-1 max-sm:order-last max-sm:max-w-none max-sm:basis-full" />
 
         <div className="ml-auto flex shrink-0 items-center gap-2.5">
           <Button
