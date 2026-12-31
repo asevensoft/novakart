@@ -26,7 +26,7 @@ export function StoreHeader() {
 
   return (
     <header className="bg-brand text-brand-foreground shadow-sm">
-      <div className="mx-auto flex max-w-[1280px] items-center gap-5 px-5 py-4">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
         <Link
           href={clientRoutes.storefront.home}
           className="flex shrink-0 items-center gap-2.5 font-heading text-xl font-semibold tracking-tight"
@@ -52,7 +52,7 @@ export function StoreHeader() {
           <span className="max-sm:hidden">{t("allCategories")}</span>
         </Button>
 
-        <InputGroup className="bg-card h-[42px] max-w-[520px] flex-1 rounded-full border-transparent px-1 dark:bg-card">
+        <InputGroup className="bg-card h-[42px] max-w-[520px] flex-1 rounded-full border-transparent px-1 max-sm:order-last max-sm:max-w-none max-sm:basis-full dark:bg-card">
           <InputGroupAddon>
             <Search className="text-muted-foreground" />
           </InputGroupAddon>
