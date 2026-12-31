@@ -7,7 +7,8 @@
       "label": "Paginación",
       "previous": "Anterior",
       "next": "Siguiente",
-      "pageOf": "Página {page} de {total}"
+      "pageOf": "Página {page} de {total}",
+      "firstPage": "Ir a la primera página"
     }
   },
   "navigation": {
@@ -41,6 +42,15 @@
     "catalog": {
       "title": "Selección de hoy",
       "subtitle": "Objetos cotidianos, hechos con intención."
+    },
+    "search": {
+      "allProducts": "Todos los productos",
+      "resultsFor": "Resultados para “{query}”",
+      "count": "{count, plural, one {# producto} other {# productos}}",
+      "noResults": "Ningún producto coincide con “{query}”. Prueba con otra palabra.",
+      "noProducts": "Todavía no hay productos.",
+      "clearSearch": "Quitar búsqueda",
+      "pageOutOfRange": "Esta página no existe."
     }
   },
   "errors": {

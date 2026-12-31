@@ -7,7 +7,8 @@
       "label": "Pagination",
       "previous": "Previous",
       "next": "Next",
-      "pageOf": "Page {page} of {total}"
+      "pageOf": "Page {page} of {total}",
+      "firstPage": "Go to the first page"
     }
   },
   "navigation": {
@@ -41,6 +42,15 @@
     "catalog": {
       "title": "Today's picks",
       "subtitle": "Everyday objects, thoughtfully made."
+    },
+    "search": {
+      "allProducts": "All products",
+      "resultsFor": "Results for “{query}”",
+      "count": "{count, plural, one {# product} other {# products}}",
+      "noResults": "No products match “{query}”. Try another word.",
+      "noProducts": "There are no products yet.",
+      "clearSearch": "Clear search",
+      "pageOutOfRange": "This page doesn't exist."
     }
   },
   "errors": {
